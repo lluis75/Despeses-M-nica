@@ -1,6 +1,6 @@
 {
-  "name": "Fins a l'11 · Despeses de casa",
-  "short_name": "Fins a l'11",
+  "name": "Monispend · Despeses de casa",
+  "short_name": "Monispend",
   "description": "Control de les despeses de casa, amb vúmetre inclòs.",
   "lang": "ca",
   "start_url": "./",

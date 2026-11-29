@@ -1,4 +1,4 @@
-# Fins a l'11 · Despeses de casa
+# Monispend · Despeses de casa
 
 App per controlar les despeses de casa. Les dades es guarden només al mòbil (al navegador), no a cap servidor.
 
