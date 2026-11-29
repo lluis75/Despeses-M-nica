@@ -48,6 +48,7 @@ button{font:inherit;color:inherit}
 .mnav button:hover{background:var(--p2)}
 .mnav span{font:400 19px/1 Anton,Impact,sans-serif;min-width:9.2ch;text-align:center;letter-spacing:.02em;white-space:nowrap}
 body[data-v=rebuts] .mnav,body[data-v=metes] .mnav,body[data-v=ajustos] .mnav{visibility:hidden}
+.snd{border:1px solid var(--line);background:var(--p)}.snd[aria-pressed=true]{color:var(--mute)}
 .sync{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);white-space:nowrap}
 .sync::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mute)}
 .sync.db::before{background:var(--grow);box-shadow:0 0 8px var(--grow)}
@@ -262,10 +263,12 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
  .sync{display:none}
  .bar{gap:8px}
  .logo small{display:none}
- .logo b{font-size:22px}
- .logo svg{width:32px;height:32px}
- .mnav span{font-size:17px;min-width:8.6ch}
- .mnav button{width:36px;height:36px}
+ .logo{gap:8px}.logo b{font-size:20px}
+ .logo svg{width:30px;height:30px}
+ .mnav span{font-size:15px;min-width:0}
+ .snd{width:38px;height:38px}
+ .mnav button{width:32px;height:32px}
+ .bar{flex-wrap:nowrap;padding-inline:12px}
 }
 @media(max-width:600px){
  table{font-size:13px}
@@ -287,6 +290,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
    <span><b>MONI<i>SPEND</i></b><small>Despeses de casa</small></span>
   </a>
   <div class="mnav"><button type="button" data-act="pm" aria-label="Mes anterior"><svg class="ic" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><span id="mlab">—</span><button type="button" data-act="nm" aria-label="Mes següent"><svg class="ic" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
+  <button type="button" class="ib snd" id="snd" data-act="snd" aria-label="Silenciar els sons"></button>
   <span id="sync" class="sync">Connectant…</span>
  </div>
  <nav id="tabs" aria-label="Seccions"></nav>
@@ -633,6 +637,9 @@ function rAjustos(){
  <div class="card set"><h3>Dades</h3><p class="note">Les dades es guarden només en aquest dispositiu i en aquest navegador: no passen per cap núvol. Si esborres les dades del navegador o canvies de mòbil, es perden, així que fes una còpia de tant en tant.${lsGet('backup')?' Última còpia: '+esc(new Date(+lsGet('backup')).toLocaleDateString('ca-ES'))+'.':' Encara no n\'has fet cap.'}</p>
  <div class="acts"><button type="button" class="btn pri" data-act="backup">Descarregar còpia</button><label class="btn" style="position:relative">Restaurar d'un fitxer<input type="file" accept=".json,application/json" id="fimp" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><button type="button" class="btn" data-act="csvall">Descarregar CSV</button>${S.ro?'':`<button type="button" class="btn" data-act="imp">Enganxar còpia</button><button type="button" class="btn" data-act="demo">Dades d'exemple</button><button type="button" class="btn dang" data-act="wipe">${ic('trash')}Esborrar-ho tot</button>`}</div></div>
  </section>
+ <section><div class="card set"><h3>So</h3><label class="check"><input type="checkbox" data-k="so" ${SFX.on()?'checked':''}><span>Sons de guitarra, bateria i baix en fer servir l'app</span></label>
+ <label class="f"><span>Volum</span><input type="range" min="0" max="1" step="0.05" value="${SFX.vol()}" data-k="vol"></label>
+ <div class="acts"><button type="button" class="btn" data-act="tst" data-s="guitar">${ic('guitarra')}Guitarra</button><button type="button" class="btn" data-act="tst" data-s="drums">${ic('entrada')}Bateria</button><button type="button" class="btn" data-act="tst" data-s="bass">${ic('micro')}Baix</button><button type="button" class="btn" data-act="tst" data-s="riff">Tota la banda</button></div></div></section>
  <section><div class="sechead"><h2 class="h">Categories de despesa</h2><p>Pressupost mensual total: <b style="color:var(--ink)">${eur0(pres)}</b></p></div><div class="card set" id="cd">${cats('d').map(crow).join('')}${S.ro?'':`<p><button type="button" class="btn ghost" data-act="cadd" data-t="d">${ic('plus')}Nova categoria</button></p>`}</div></section>
  <section><div class="sechead"><h2 class="h">Categories d'ingrés</h2></div><div class="card set">${cats('i').map(crow).join('')}${S.ro?'':`<p><button type="button" class="btn ghost" data-act="cadd" data-t="i">${ic('plus')}Nova categoria</button></p>`}</div></section>`}
 
@@ -644,7 +651,7 @@ function defDate(){return S.ym===curYM()?today():S.ym+'-01'}
 function openMov(m,preset){
  if(S.ro){toast('Només lectura');return}
  const e=m?{...m}:Object.assign({tipus:'despesa',import:'',cat:lsGet('cat')||'super',data:defDate(),nota:'',metode:lsGet('met')||'Targeta'},preset||{});
- S.edit=e;const dc=cats('d'),icx=cats('i');
+ S.edit=e;SFX.play('open');const dc=cats('d'),icx=cats('i');
  const dsel=dc.some(c=>c.id===e.cat)?e.cat:(dc[0]||{}).id,isel=icx.some(c=>c.id===e.cat)?e.cat:(icx[0]||{}).id;
  const notes=[...new Set(vis().sort((a,b)=>(b.creat||0)-(a.creat||0)).map(x=>x.nota).filter(Boolean))].slice(0,60);
  modal('mov',`${head(m?'Editar moviment':'Nou moviment')}
@@ -664,6 +671,8 @@ function submitMov(fd){
  delete m.esborrat;const isNew=!m.id;if(isNew){m.id=uid();m.creat=Date.now()}
  delete m.qui;delete m.compartida;m.metode=fd.get('metode')||'Targeta';lsSet('met',m.metode);
  if(t==='despesa'){m.cat=fd.get('cat')||'altres';lsSet('cat',m.cat)}else m.cat=fd.get('cati')||'altresi';
+ const pm=m.data.slice(0,7),presT=cats('d').reduce((a,c)=>a+(+c.pres||0),0),spent=sum(vis().filter(x=>x.tipus==='despesa'&&x.data.startsWith(pm)&&x.id!==m.id));
+ SFX.play(!isNew?'save':t==='ingres'?'income':(presT&&spent<=presT&&spent+imp>presT)?'over':'add');
  dlg.close();act(saveMov(m));
  toast(isNew?(t==='ingres'?'Ingrés afegit: ':'Despesa afegida: ')+eur(imp)+(m.data.startsWith(S.ym)?'':' · '+ymLabel(m.data.slice(0,7))):'Canvis desats')}
 
@@ -679,7 +688,7 @@ function openRebut(r,pre){
  <div class="dfoot">${r?`<button type="button" class="btn dang" data-act="rdel">${ic('trash')}Esborrar</button>`:''}<button type="button" class="btn ghost" data-act="close">Cancel·lar</button><button class="btn pri">Desar</button></div>`)}
 function submitRebut(fd){const imp=num(fd.get('import')),nom=String(fd.get('nom')||'').trim().slice(0,40);if(!(imp>0)||!nom){$('#err').hidden=false;return}
  const e={...S.edit,nom,import:imp,tipus:fd.get('tipus')==='ingres'?'ingres':'despesa',cat:fd.get('cat'),dia:Math.max(1,Math.min(31,parseInt(fd.get('dia'))||1)),inici:fd.get('inici')};
- const i=S.cfg.rebuts.findIndex(r=>r.id===e.id);if(i<0)S.cfg.rebuts.push(e);else S.cfg.rebuts[i]=e;dlg.close();saveCfg(true);toast(i<0?'Rebut afegit: s\'apuntarà sol cada mes':'Rebut actualitzat')}
+ const i=S.cfg.rebuts.findIndex(r=>r.id===e.id);if(i<0)S.cfg.rebuts.push(e);else S.cfg.rebuts[i]=e;dlg.close();SFX.play(i<0?'rebut':'save');saveCfg(true);toast(i<0?'Rebut afegit: s\'apuntarà sol cada mes':'Rebut actualitzat')}
 
 function openMeta(g){const e=g?{...g}:{id:uid(),nom:'',meta:'',estalviat:0,limit:'',hist:[]};S.edit=e;
  modal('meta',`${head(g?'Editar meta':'Nova meta')}<label class="f"><span>Per a què estalvies?</span><input name="nom" value="${esc(e.nom)}" maxlength="40" placeholder="Amplificador nou, festival d'estiu…"></label>
@@ -687,13 +696,13 @@ function openMeta(g){const e=g?{...g}:{id:uid(),nom:'',meta:'',estalviat:0,limit
  <label class="f"><span>Data límit (opcional)</span><input type="month" name="limit" value="${esc(e.limit||'')}" placeholder="2027-06"></label>
  <div class="dfoot">${g?`<button type="button" class="btn dang" data-act="gdel">${ic('trash')}Esborrar</button>`:''}<button type="button" class="btn ghost" data-act="close">Cancel·lar</button><button class="btn pri">Desar</button></div>`)}
 function submitMeta(fd){const meta=num(fd.get('meta')),nom=String(fd.get('nom')||'').trim().slice(0,40);if(!(meta>0)||!nom){$('#err').hidden=false;return}
- const lim=String(fd.get('limit')||'');const e={...S.edit,nom,meta,limit:/^\d{4}-\d{2}$/.test(lim)?lim:''};const i=S.cfg.metes.findIndex(x=>x.id===e.id);if(i<0)S.cfg.metes.push(e);else S.cfg.metes[i]=e;dlg.close();saveCfg(true);toast('Meta desada')}
+ const lim=String(fd.get('limit')||'');const e={...S.edit,nom,meta,limit:/^\d{4}-\d{2}$/.test(lim)?lim:''};const i=S.cfg.metes.findIndex(x=>x.id===e.id);if(i<0)S.cfg.metes.push(e);else S.cfg.metes[i]=e;dlg.close();saveCfg(true);SFX.play('save');toast('Meta desada')}
 function openApo(g){S.edit=g;modal('apo',`${head('Aportar a «'+esc(g.nom)+'»')}<label class="amt"><span class="sr">Import</span><input name="imp" inputmode="decimal" placeholder="0,00"><b>€</b></label><p class="err" id="err" hidden>Posa un import diferent de zero.</p>
  <label class="f"><span>Nota (opcional)</span><input name="n" maxlength="40" placeholder="Sobrant de novembre"></label><label class="check"><input type="checkbox" name="treu"><span>És una retirada (treure diners)</span></label>
  <div class="dfoot"><button type="button" class="btn ghost" data-act="close">Cancel·lar</button><button class="btn pri">Aportar</button></div>`);setTimeout(()=>F.querySelector('[name=imp]').focus(),30)}
 function submitApo(fd){let v=num(fd.get('imp'));if(!v){$('#err').hidden=false;return}if(fd.get('treu')==='on')v=-Math.abs(v);
  const g=S.cfg.metes.find(x=>x.id===S.edit.id);if(!g){dlg.close();return}g.estalviat=Math.round(((+g.estalviat||0)+v)*100)/100;g.hist=[...(g.hist||[]),{d:today(),imp:v,n:String(fd.get('n')||'').trim().slice(0,40)}].slice(-30);
- dlg.close();saveCfg(true);toast(g.estalviat>=g.meta?'Meta aconseguida! A tocar fort.':(v>0?'+':'')+eur(v)+' a '+g.nom)}
+ const hit=g.estalviat>=g.meta&&g.estalviat-v<g.meta;SFX.play(hit?'goal':v>0?'apo':'del');dlg.close();saveCfg(true);toast(g.estalviat>=g.meta?'Meta aconseguida! A tocar fort.':(v>0?'+':'')+eur(v)+' a '+g.nom)}
 
 function confirmBox(title,text,okLabel,fn){S.onOk=fn;modal('confirm',`${head(esc(title))}<p style="margin:0">${esc(text)}</p><div class="dfoot"><button type="button" class="btn ghost" data-act="close">Cancel·lar</button><button class="btn pri">${esc(okLabel)}</button></div>`)}
 function textBox(title,text,ro_){modal(ro_?'textro':'import',`${head(esc(title))}${ro_?'<p class="note" style="margin:0">Selecciona-ho tot i copia-ho.</p>':'<p class="note" style="margin:0">Enganxa aquí una còpia de seguretat (JSON). Els moviments amb el mateix identificador se sobreescriuen.</p>'}<textarea name="txt" ${ro_?'readonly':''} spellcheck="false">${esc(text||'')}</textarea><div class="dfoot"><button type="button" class="btn ghost" data-act="close">Tancar</button>${ro_?'':'<button class="btn pri">Restaurar</button>'}</div>`);
@@ -731,7 +740,7 @@ async function demo(){
  await act(saveMov({id:uid(),tipus:'ingres',import:150,cat:'bolos',data:addM(cm,-1)+'-19',nota:'Bolo de dissabte',metode:'Efectiu',creat:Date.now()}));
  toast('Dades d\'exemple carregades');render()}
 function wipe(){confirmBox('Esborrar-ho tot','S\'esborraran tots els moviments, rebuts, metes i categories personalitzades. No es pot desfer.','Esborrar-ho tot',async()=>{
- S.cfg=clone(DEF);await saveCfg(true);const ids=S.movs.map(m=>m.id);for(const id of ids)await act(hardDel(id));toast('Tot esborrat. Escenari net.');render()})}
+ SFX.play('del');S.cfg=clone(DEF);await saveCfg(true);const ids=S.movs.map(m=>m.id);for(const id of ids)await act(hardDel(id));toast('Tot esborrat. Escenari net.');render()})}
 
 function fileDl(name,txt,type){try{const u=URL.createObjectURL(new Blob([txt],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){return false}}
 function backup(){const txt=JSON.stringify({app:'fins-a-l-11',data:today(),cfg:S.cfg,movs:S.movs});const ok=()=>{lsSet('backup',String(Date.now()));render()};
@@ -739,35 +748,84 @@ function backup(){const txt=JSON.stringify({app:'fins-a-l-11',data:today(),cfg:S
  else{if(fileDl('monispend-copia-'+today()+'.json',txt,'application/json')){ok();toast('Còpia descarregada')}else{copyText(txt,'Còpia de seguretat');ok()}}}
 document.addEventListener('change',ev=>{if(ev.target.id!=='fimp')return;const f=ev.target.files&&ev.target.files[0];if(!f)return;
  if(f.size>20e6){toast('Fitxer massa gran');return}f.text().then(t=>confirmBox('Restaurar còpia','Els moviments de la còpia s\'afegiran (o substituiran els que tinguin el mateix identificador) i es recuperaran els ajustos.','Restaurar',()=>doImport(t)),()=>toast('No s\'ha pogut llegir el fitxer'));ev.target.value=''});
+
+/* ---------- so: guitarra, bateria i baix sintetitzats ---------- */
+const SFX=(()=>{let ctx=null,master=null,nb=null,curve=null;
+ const on=()=>lsGet('so')!=='0';
+ const vol=()=>{const v=parseFloat(lsGet('vol'));return isFinite(v)?Math.max(0,Math.min(1,v)):.7};
+ function init(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
+  if(!ctx){ctx=new AC();master=ctx.createGain();master.gain.value=vol();const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;master.connect(comp);comp.connect(ctx.destination);
+   nb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  if(ctx.state==='suspended')ctx.resume();return ctx}
+ function env(g,t,a,pk,dec){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(pk,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dec)}
+ function noise(t,hp,dec,pk,bp){const s=ctx.createBufferSource();s.buffer=nb;const f=ctx.createBiquadFilter();f.type=bp?'bandpass':'highpass';f.frequency.value=hp;const g=ctx.createGain();env(g,t,.002,pk,dec);s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+dec+.05)}
+ function kick(t,p=1){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);env(g,t,.002,p,.38);o.connect(g);g.connect(master);o.start(t);o.stop(t+.45);noise(t,3000,.012,p*.25)}
+ function snare(t,p=.7){noise(t,1500,.2,p);const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.setValueAtTime(210,t);o.frequency.exponentialRampToValueAtTime(150,t+.08);env(g,t,.001,p*.7,.11);o.connect(g);g.connect(master);o.start(t);o.stop(t+.16)}
+ const hat=(t,p=.22,open)=>noise(t,7500,open?.32:.045,p);
+ const crash=(t,p=.45)=>{noise(t,4200,1.8,p);noise(t,9000,1.2,p*.6)};
+ function bass(t,f,dur=.3,p=.7,to){const o=ctx.createOscillator(),o2=ctx.createOscillator(),lp=ctx.createBiquadFilter(),g=ctx.createGain();o.type='sawtooth';o2.type='sine';
+  for(const x of[o,o2]){x.frequency.setValueAtTime(f,t);if(to)x.frequency.exponentialRampToValueAtTime(to,t+dur)}
+  lp.type='lowpass';lp.Q.value=5;lp.frequency.setValueAtTime(1100,t);lp.frequency.exponentialRampToValueAtTime(220,t+dur);env(g,t,.004,p,dur);
+  o.connect(lp);o2.connect(lp);lp.connect(g);g.connect(master);o.start(t);o2.start(t);o.stop(t+dur+.1);o2.stop(t+dur+.1)}
+ function dist(){if(!curve){const n=2048;curve=new Float32Array(n);for(let i=0;i<n;i++){const x=i*2/n-1;curve[i]=Math.tanh(x*14)}}return curve}
+ function chord(t,root,dur=.9,p=.32,mute){const pre=ctx.createGain(),ws=ctx.createWaveShaper(),hp=ctx.createBiquadFilter(),lp=ctx.createBiquadFilter(),pk=ctx.createBiquadFilter(),g=ctx.createGain(),d=mute?.13:dur;
+  pre.gain.value=.6;ws.curve=dist();ws.oversample='4x';hp.type='highpass';hp.frequency.value=90;lp.type='lowpass';lp.frequency.value=mute?1100:3400;pk.type='peaking';pk.frequency.value=800;pk.gain.value=-6;env(g,t,.004,p,d);
+  [1,1.4983,2].forEach((r,i)=>{for(const dt of[-7,7]){const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=root*r;o.detune.value=dt;o.connect(pre);o.start(t+i*.011);o.stop(t+d+.25)}});
+  pre.connect(ws);ws.connect(hp);hp.connect(pk);pk.connect(lp);lp.connect(g);g.connect(master)}
+ const E1=41.2,G1=49,A1=55,B1=61.74,E2=82.41,G2=98,A2=110,D2=73.42;
+ const P={
+  add(t){kick(t);chord(t,E2,.75)},
+  over(t){for(let i=0;i<8;i++)snare(t+i*.055,.25+i*.06);const z=t+.48;kick(z);crash(z,.55);chord(z,E2,1.9,.4);bass(z,E1,1.4,.6)},
+  income(t){[[E1,0],[G1,.11],[A1,.22],[B1,.33]].forEach(([f,d])=>{bass(t+d,f,.12,.6);hat(t+d,.15)});bass(t+.44,E2,.5,.7);hat(t+.44,.3,true)},
+  del(t){bass(t,E2,.55,.65,28);snare(t+.06,.35)},
+  undo(t){hat(t,.25);hat(t+.08,.2)},
+  save(t){kick(t,.6);hat(t,.2,true)},
+  open(t){chord(t,E2,.1,.22,true)},
+  tab(t){hat(t,.12)},
+  month(t){kick(t,.45);hat(t+.12,.1)},
+  apo(t){bass(t,A1,.22,.6);bass(t+.14,A2,.3,.5);hat(t,.15)},
+  rebut(t){bass(t,E1,.15);bass(t+.16,B1,.15);bass(t+.32,E2,.35)},
+  goal(t){[[E2,0],[G2,.26],[A2,.52]].forEach(([f,d],i)=>{kick(t+d);chord(t+d,f,i===2?1.6:.22,.36)});crash(t+.52,.55);bass(t+.52,A1,1.2,.6)},
+  guitar(t){const r=[[E2,0,.18],[E2,.2,.18],[G2,.4,.3],[A2,.75,.18],[A2,.95,.18],[D2*2,1.15,.3],[E2,1.5,1.1]];for(const[f,d,l]of r)chord(t+d,f,l,.34);for(let i=0;i<6;i++)chord(t+.4+i*.05,E2,.05,.05,true)},
+  drums(t){const b=.13;for(let i=0;i<16;i++){const x=t+i*b;hat(x,i%2?.12:.2);if(i%8===0||i%8===3||i===10)kick(x);if(i%8===4)snare(x)}crash(t+16*b,.5);kick(t+16*b)},
+  bass(t){const n=[E1,E1,G1,E1,A1,A1,G1,B1,E1];n.forEach((f,i)=>bass(t+i*.16,f,i===n.length-1?.6:.14,.7));kick(t);kick(t+.64)},
+  riff(t){P.drums(t);P.bass(t);chord(t,E2,.4);chord(t+.64,A2,.4);chord(t+1.28,G2,.6)}};
+ function play(n){if(!on()||!P[n])return;try{if(!init())return;P[n](ctx.currentTime+.015)}catch(e){}}
+ function setVol(v){lsSet('vol',String(v));if(master)master.gain.value=v}
+ return{play,on,vol,setVol,toggle(){lsSet('so',on()?'0':'1');if(on())play('save')}}})();
+const ICSO={on:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',off:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="m16.5 9.5 5 5M21.5 9.5l-5 5"/>'};
+function sndBtn(){const b=$('#snd');if(b){b.innerHTML=`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${SFX.on()?ICSO.on:ICSO.off}</svg>`;b.setAttribute('aria-label',SFX.on()?'Silenciar els sons':'Activar els sons');b.setAttribute('aria-pressed',SFX.on()?'false':'true')}}
 /* ---------- toast ---------- */
 let tT;function toast(msg,action){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>${action?`<button type="button" data-act="toast">${esc(action.label)}</button>`:''}`;S.toastFn=action?action.fn:null;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),action?6500:2800)}
 
 /* ---------- esdeveniments ---------- */
 function go(v){if(location.hash!=='#'+v)location.hash=v;else route()}
-function route(){const h=location.hash.slice(1);S.view=VIEWS.some(v=>v[0]===h)?h:'resum';render();window.scrollTo(0,0)}
+let routed=false;function route(){const h=location.hash.slice(1);if(routed)SFX.play('tab');routed=true;S.view=VIEWS.some(v=>v[0]===h)?h:'resum';render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 document.addEventListener('click',ev=>{
  const el=ev.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,id=el.dataset.id;
  const findG=()=>S.cfg.metes.find(g=>g.id===id),findR=()=>S.cfg.rebuts.find(r=>r.id===id);
  switch(a){
- case'pm':S.ym=addM(S.ym,-1);render();break;
- case'nm':S.ym=addM(S.ym,1);render();break;
+ case'pm':S.ym=addM(S.ym,-1);SFX.play('month');render();break;
+ case'nm':S.ym=addM(S.ym,1);SFX.play('month');render();break;
+ case'snd':SFX.toggle();sndBtn();if(S.view==='ajustos')render();break;
+ case'tst':SFX.play(el.dataset.s);break;
  case'py':S.ym=addM(S.ym,-12);render();break;
  case'ny':S.ym=addM(S.ym,12);render();break;
  case'goym':S.ym=el.dataset.ym;go('resum');break;
  case'add':openMov();break;
  case'edit':{const m=S.movs.find(x=>x.id===id);if(m){if(S.ro)toast('Només lectura');else openMov(m)}break}
  case'close':dlg.close();break;
- case'mdel':{const m={...S.edit};dlg.close();
+ case'mdel':{const m={...S.edit};SFX.play('del');dlg.close();
   const p=m.rec?saveMov({...m,esborrat:true}):hardDel(m.id);act(p);
-  toast('Moviment esborrat',{label:'Desfer',fn:()=>{const r={...m};delete r.esborrat;act(saveMov(r))}});break}
+  toast('Moviment esborrat',{label:'Desfer',fn:()=>{SFX.play('undo');const r={...m};delete r.esborrat;act(saveMov(r))}});break}
  case'fcat':S.f={q:'',cat:id,qui:'',tipus:'',abast:'mes'};go('llista');break;
  case'clearf':S.f={q:'',cat:'',qui:'',tipus:'',abast:S.f.abast};rLlista();break;
  case'csvlist':copyText(csv(listed()),'CSV');break;
  case'csvall':if(dl)dl.save({filename:'despeses-'+today()+'.csv',data:'\ufeff'+csv(vis())}).then(()=>toast('CSV descarregat'),()=>copyText(csv(vis()),'CSV'));else if(fileDl('despeses-'+today()+'.csv','\ufeff'+csv(vis()),'text/csv')){toast('CSV descarregat')}else copyText(csv(vis()),'CSV');break;
  case'backup':case'json':backup();break;
  case'imp':textBox('Restaurar còpia','',false);break;
- case'demo':demo();break;
+ case'demo':SFX.play('riff');demo();break;
  case'wipe':wipe();break;
  case'radd':openRebut();break;
  case'rquick':{const q=$('#v-rebuts')._Q.filter(q=>!S.cfg.rebuts.some(r=>r.nom===q[0]))[+el.dataset.i];if(q)openRebut(null,{nom:q[0],cat:q[1],import:q[2],dia:q[3],tipus:q[1]==='nomina'?'ingres':'despesa',qui:q[1]==='nomina'?'a':'comu'});break}
@@ -784,7 +842,7 @@ document.addEventListener('click',ev=>{
  case'toast':{const f=S.toastFn;S.toastFn=null;$('#toast').classList.remove('on');f&&f();break}
  }});
 $('#v-ajustos').addEventListener('input',ev=>{const k=ev.target.dataset.k;if(k==='split'){const v=+ev.target.value;$('#spa').textContent=S.cfg.persones.a+' '+v+'%';$('#spb').textContent=S.cfg.persones.b+' '+(100-v)+'%'}});
-$('#v-ajustos').addEventListener('change',ev=>{const t=ev.target,k=t.dataset.k;if(!k||S.ro)return;
+$('#v-ajustos').addEventListener('change',ev=>{const t=ev.target,k=t.dataset.k;if(k==='so'){lsSet('so',t.checked?'1':'0');sndBtn();if(t.checked)SFX.play('save');return}if(k==='vol'){SFX.setVol(+t.value);SFX.play('add');return}if(!k||S.ro)return;
  if(k==='pa'||k==='pb'){S.cfg.persones[k[1]]=t.value.trim().slice(0,20)||(k==='pa'?'Persona 1':'Persona 2')}
  else if(k==='split'){S.cfg.split=+t.value}
  else{const row=t.closest('.crow'),c=row&&S.cfg.cats.find(x=>x.id===row.dataset.id);if(!c)return;
@@ -811,7 +869,7 @@ async function init(){
  db.collection('moviments').onSnapshot(s=>{S.movs=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));if(!s.metadata.fromCache){S.lm=true;clearTimeout(timer);S.note=''}ensureRec();render()},()=>{clearTimeout(timer);S.lm=true;S.note='S\'ha perdut la connexió amb les dades. Torna a obrir l\'app.';render()});
  try{const u=await window.claude.use('user');if(u&&typeof u.can==='function'){const w=await u.can('data.write');if(w===false){S.ro=true;render()}}}catch(e){}
 }
-init();
+sndBtn();init();
 if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 }
 </script>
