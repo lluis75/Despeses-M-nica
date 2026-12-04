@@ -189,7 +189,8 @@ legend,.f>span{font-size:13px;color:var(--mute);font-weight:600;padding:0;margin
 .dfoot{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;padding-top:6px}
 .dfoot .dang{margin-right:auto}
 .err{color:var(--hot);font-size:14px;margin:-6px 0 0}
-#dlgF[data-t=ingres] .only-d,#dlgF[data-t=liquidacio] .only-d,#dlgF[data-t=despesa] .only-i,#dlgF[data-t=liquidacio] .only-i,#dlgF[data-t=despesa] .only-l,#dlgF[data-t=ingres] .only-l,#dlgF[data-t=liquidacio] .not-l{display:none}
+.altbox{display:grid;gap:8px;padding:12px;border-radius:14px;background:#151112;border:1px dashed var(--line)}.altbox .err{margin:0}
+#dlgF:not([data-alt="1"]) .altbox,#dlgF[data-t=ingres] .altbox,#dlgF[data-t=despesa][data-alt="1"] .notaf,#dlgF[data-t=ingres] .only-d,#dlgF[data-t=liquidacio] .only-d,#dlgF[data-t=despesa] .only-i,#dlgF[data-t=liquidacio] .only-i,#dlgF[data-t=despesa] .only-l,#dlgF[data-t=ingres] .only-l,#dlgF[data-t=liquidacio] .not-l{display:none}
 
 /* any */
 .yhead{display:flex;align-items:center;gap:8px}
@@ -650,23 +651,34 @@ function openMov(m,preset){
  S.edit=e;const dc=cats('d'),icx=cats('i');
  const dsel=dc.some(c=>c.id===e.cat)?e.cat:(dc[0]||{}).id,isel=icx.some(c=>c.id===e.cat)?e.cat:(icx[0]||{}).id;
  const notes=[...new Set(vis().sort((a,b)=>(b.creat||0)-(a.creat||0)).map(x=>x.nota).filter(Boolean))].slice(0,60);
+ const altn=[...new Set(vis().filter(x=>x.cat==='altres'&&x.nota).sort((a,b)=>(b.creat||0)-(a.creat||0)).map(x=>x.nota))].slice(0,40);
  modal('mov',`${head(m?'Editar moviment':'Nou moviment')}
  <div class="seg" role="radiogroup" aria-label="Tipus">${[['despesa','Despesa'],['ingres','Ingrés']].map(([v,l])=>`<label><input type="radio" name="tipus" value="${v}" ${e.tipus===v?'checked':''}><span>${l}</span></label>`).join('')}</div>
  <label class="amt"><span class="sr">Import</span><input name="import" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${e.import!==''?esc(String(e.import).replace('.',',')):''}"><b>€</b></label>
  <p class="err" id="err" hidden>Posa un import més gran que zero.</p>
  <fieldset class="only-d"><legend>Categoria</legend><div class="chips">${dc.map(c=>chip('cat',c,dsel)).join('')}</div></fieldset>
+ <div class="altbox"><label class="f"><span>Quina despesa és?</span><input name="alt" list="altnotes" value="${dsel==='altres'?esc(e.nota):''}" placeholder="Ferreteria, dentista, perruqueria…" maxlength="40" autocomplete="off"></label><datalist id="altnotes">${altn.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+ <p class="err" id="erralt" hidden>Escriu quina despesa és.</p>
+ <label class="check"><input type="checkbox" name="newcat"><span>Guardar-la com a categoria nova <span class="mute">(amb el seu fader i pressupost)</span></span></label></div>
  <fieldset class="only-i"><legend>Categoria</legend><div class="chips">${icx.map(c=>chip('cati',c,isel)).join('')}</div></fieldset>
- <label class="f"><span>Nota</span><input name="nota" list="notes" value="${esc(e.nota)}" placeholder="Súper del dissabte, cordes noves…" maxlength="80" autocomplete="off"></label><datalist id="notes">${notes.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+ <label class="f notaf"><span>Nota</span><input name="nota" list="notes" value="${esc(e.nota)}" placeholder="Súper del dissabte, cordes noves…" maxlength="80" autocomplete="off"></label><datalist id="notes">${notes.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
  <div class="row2"><label class="f"><span>Data</span><input type="date" name="data" value="${esc(e.data)}"></label><label class="f not-l"><span>Mètode</span><select name="metode">${METODES.map(x=>`<option ${x===e.metode?'selected':''}>${x}</option>`).join('')}</select></label></div>
  <div class="dfoot">${m?`<button type="button" class="btn dang" data-act="mdel">${ic('trash')}Esborrar</button>`:''}<button type="button" class="btn ghost" data-act="close">Cancel·lar</button><button class="btn pri">${m?'Desar canvis':'Afegir'}</button></div>`);
- F.dataset.t=e.tipus;
+ F.dataset.t=e.tipus;F.dataset.alt=dsel==='altres'?'1':'';
  if(!m)setTimeout(()=>F.querySelector('[name=import]').focus(),30)}
 function submitMov(fd){
  const t=fd.get('tipus'),imp=num(fd.get('import'));if(!(imp>0)){$('#err').hidden=false;F.querySelector('[name=import]').focus();return}
  const old=S.edit,m={...old,tipus:t,import:imp,data:/^\d{4}-\d{2}-\d{2}$/.test(fd.get('data')||'')?fd.get('data'):today(),nota:String(fd.get('nota')||'').trim().slice(0,80)};
  delete m.esborrat;const isNew=!m.id;if(isNew){m.id=uid();m.creat=Date.now()}
  delete m.qui;delete m.compartida;m.metode=fd.get('metode')||'Targeta';lsSet('met',m.metode);
- if(t==='despesa'){m.cat=fd.get('cat')||'altres';lsSet('cat',m.cat)}else m.cat=fd.get('cati')||'altresi';
+ if(t==='despesa'){m.cat=fd.get('cat')||'altres';
+  if(m.cat==='altres'){const txt=String(fd.get('alt')||'').trim().slice(0,40);if(!txt){$('#erralt').hidden=false;F.querySelector('[name=alt]').focus();return}
+   if(fd.get('newcat')==='on'){const nom=txt.charAt(0).toUpperCase()+txt.slice(1);let c=S.cfg.cats.find(x=>x.tipus==='d'&&x.nom.toLowerCase()===nom.toLowerCase());
+    if(!c){const used=S.cfg.cats.map(x=>x.col),pal=['#ff6b6b','#ffd166','#06d6a0','#4cc9f0','#f72585','#90be6d','#f9844a','#9b8cff','#e9c46a','#2ec4b6'];
+     c={id:uid(),nom:nom.slice(0,30),ic:'punts',col:pal.find(x=>!used.includes(x))||'#a8a29e',pres:0,tipus:'d'};const ai=S.cfg.cats.findIndex(x=>x.id==='altres');S.cfg.cats.splice(ai<0?S.cfg.cats.length:ai,0,c);saveCfg(true);setTimeout(()=>toast('Categoria «'+c.nom+'» creada. Posa-li pressupost a Ajustos.'),2900)}
+    m.cat=c.id;m.nota=''}
+   else m.nota=txt}
+  lsSet('cat',m.cat==='altres'?'super':m.cat)}else m.cat=fd.get('cati')||'altresi';
  dlg.close();act(saveMov(m));
  toast(isNew?(t==='ingres'?'Ingrés afegit: ':'Despesa afegida: ')+eur(imp)+(m.data.startsWith(S.ym)?'':' · '+ymLabel(m.data.slice(0,7))):'Canvis desats')}
 
@@ -706,8 +718,9 @@ F.addEventListener('submit',ev=>{ev.preventDefault();const fd=new FormData(F);
  if(S.modal==='mov')submitMov(fd);else if(S.modal==='rebut')submitRebut(fd);else if(S.modal==='meta')submitMeta(fd);else if(S.modal==='apo')submitApo(fd);
  else if(S.modal==='confirm'){dlg.close();const f=S.onOk;S.onOk=null;f&&f()}
  else if(S.modal==='import')doImport(String(fd.get('txt')||''))});
-F.addEventListener('change',ev=>{if(ev.target.name==='tipus')F.dataset.t=ev.target.value});
+F.addEventListener('change',ev=>{if(ev.target.name==='tipus')F.dataset.t=ev.target.value;if(ev.target.name==='cat'){F.dataset.alt=ev.target.value==='altres'?'1':'';if(ev.target.value==='altres'){const a=F.querySelector('[name=alt]');a&&setTimeout(()=>a.focus(),30)}}});
 dlg.addEventListener('close',()=>{S.modal=null});
+F.addEventListener('input',ev=>{const n=ev.target.name;if(n==='alt'){const e=$('#erralt');if(e)e.hidden=true}if(n==='import'){const e=$('#err');if(e)e.hidden=true}});
 
 /* ---------- accions de dades ---------- */
 function csv(L){const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
