@@ -1,4 +1,4 @@
-const C='monispend-v8';
+const C='monispend-v9';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 const SONS=[1,2,3,4,5,6].map(n=>'./sons/solo'+n+'.mp3');
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'}))).then(()=>c.addAll(SONS).catch(()=>{}))));self.skipWaiting()});

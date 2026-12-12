@@ -657,15 +657,20 @@ function openMov(m,preset){
  <label class="amt"><span class="sr">Import</span><input name="import" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${e.import!==''?esc(String(e.import).replace('.',',')):''}"><b>€</b></label>
  <p class="err" id="err" hidden>Posa un import més gran que zero.</p>
  <fieldset class="only-d"><legend>Categoria</legend><div class="chips">${dc.map(c=>chip('cat',c,dsel)).join('')}</div></fieldset>
- <div class="altbox"><label class="f"><span>Quina despesa és?</span><input name="alt" list="altnotes" value="${dsel==='altres'?esc(e.nota):''}" placeholder="Ferreteria, dentista, perruqueria…" maxlength="40" autocomplete="off"></label><datalist id="altnotes">${altn.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
- <p class="err" id="erralt" hidden>Escriu quina despesa és.</p>
- <label class="check"><input type="checkbox" name="newcat"><span>Guardar-la com a categoria nova <span class="mute">(amb el seu fader i pressupost)</span></span></label></div>
+ ${altBox(dsel==='altres'?e.nota:'',altn)}
  <fieldset class="only-i"><legend>Categoria</legend><div class="chips">${icx.map(c=>chip('cati',c,isel)).join('')}</div></fieldset>
  <label class="f notaf"><span>Nota</span><input name="nota" list="notes" value="${esc(e.nota)}" placeholder="Súper del dissabte, cordes noves…" maxlength="80" autocomplete="off"></label><datalist id="notes">${notes.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
  <div class="row2"><label class="f"><span>Data</span><input type="date" name="data" value="${esc(e.data)}"></label><label class="f not-l"><span>Mètode</span><select name="metode">${METODES.map(x=>`<option ${x===e.metode?'selected':''}>${x}</option>`).join('')}</select></label></div>
  <div class="dfoot">${m?`<button type="button" class="btn dang" data-act="mdel">${ic('trash')}Esborrar</button>`:''}<button type="button" class="btn ghost" data-act="close">Cancel·lar</button><button class="btn pri">${m?'Desar canvis':'Afegir'}</button></div>`);
  F.dataset.t=e.tipus;F.dataset.alt=dsel==='altres'?'1':'';
  if(!m)setTimeout(()=>F.querySelector('[name=import]').focus(),30)}
+function newCat(txt){const nom=txt.charAt(0).toUpperCase()+txt.slice(1);let c=S.cfg.cats.find(x=>x.tipus==='d'&&x.nom.toLowerCase()===nom.toLowerCase());
+ if(!c){const used=S.cfg.cats.map(x=>x.col),pal=['#ff6b6b','#ffd166','#06d6a0','#4cc9f0','#f72585','#90be6d','#f9844a','#9b8cff','#e9c46a','#2ec4b6'];
+  c={id:uid(),nom:nom.slice(0,30),ic:'punts',col:pal.find(x=>!used.includes(x))||'#a8a29e',pres:0,tipus:'d'};const ai=S.cfg.cats.findIndex(x=>x.id==='altres');S.cfg.cats.splice(ai<0?S.cfg.cats.length:ai,0,c);saveCfg(true);setTimeout(()=>toast('Categoria «'+c.nom+'» creada. Posa-li pressupost a Ajustos.'),2900)}
+ return c}
+function altBox(val,list){return `<div class="altbox"><label class="f"><span>Quina despesa és?</span><input name="alt" list="altnotes" value="${esc(val)}" placeholder="Ferreteria, dentista, perruqueria…" maxlength="40" autocomplete="off"></label><datalist id="altnotes">${list.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+ <p class="err" id="erralt" hidden>Escriu quina despesa és.</p>
+ <label class="check"><input type="checkbox" name="newcat"><span>Guardar-la com a categoria nova <span class="mute">(amb el seu fader i pressupost)</span></span></label></div>`}
 function submitMov(fd){
  const t=fd.get('tipus'),imp=num(fd.get('import'));if(!(imp>0)){$('#err').hidden=false;F.querySelector('[name=import]').focus();return}
  const old=S.edit,m={...old,tipus:t,import:imp,data:/^\d{4}-\d{2}-\d{2}$/.test(fd.get('data')||'')?fd.get('data'):today(),nota:String(fd.get('nota')||'').trim().slice(0,80)};
@@ -673,9 +678,7 @@ function submitMov(fd){
  delete m.qui;delete m.compartida;m.metode=fd.get('metode')||'Targeta';lsSet('met',m.metode);
  if(t==='despesa'){m.cat=fd.get('cat')||'altres';
   if(m.cat==='altres'){const txt=String(fd.get('alt')||'').trim().slice(0,40);if(!txt){$('#erralt').hidden=false;F.querySelector('[name=alt]').focus();return}
-   if(fd.get('newcat')==='on'){const nom=txt.charAt(0).toUpperCase()+txt.slice(1);let c=S.cfg.cats.find(x=>x.tipus==='d'&&x.nom.toLowerCase()===nom.toLowerCase());
-    if(!c){const used=S.cfg.cats.map(x=>x.col),pal=['#ff6b6b','#ffd166','#06d6a0','#4cc9f0','#f72585','#90be6d','#f9844a','#9b8cff','#e9c46a','#2ec4b6'];
-     c={id:uid(),nom:nom.slice(0,30),ic:'punts',col:pal.find(x=>!used.includes(x))||'#a8a29e',pres:0,tipus:'d'};const ai=S.cfg.cats.findIndex(x=>x.id==='altres');S.cfg.cats.splice(ai<0?S.cfg.cats.length:ai,0,c);saveCfg(true);setTimeout(()=>toast('Categoria «'+c.nom+'» creada. Posa-li pressupost a Ajustos.'),2900)}
+   if(fd.get('newcat')==='on'){const c=newCat(txt);
     m.cat=c.id;m.nota=''}
    else m.nota=txt}
   lsSet('cat',m.cat==='altres'?'super':m.cat)}else m.cat=fd.get('cati')||'altresi';
@@ -684,16 +687,26 @@ function submitMov(fd){
 
 function openRebut(r,pre){
  const e=r?{...r}:Object.assign({id:uid(),nom:'',import:'',tipus:'despesa',cat:'factures',dia:1,actiu:true,inici:curYM()},pre||{});
- S.edit=e;const opts=[];for(let k=-12;k<=3;k++)opts.push(addM(curYM(),k));if(e.inici&&!opts.includes(e.inici))opts.unshift(e.inici);
+ S.edit=e;const dc=cats('d'),icx=cats('i'),dsel=dc.some(c=>c.id===e.cat)?e.cat:(dc[0]||{}).id,isel=icx.some(c=>c.id===e.cat)?e.cat:(icx[0]||{}).id;
+ const altn=[...new Set([...S.cfg.rebuts.filter(x=>x.cat==='altres').map(x=>x.nom),...vis().filter(x=>x.cat==='altres'&&x.nota).map(x=>x.nota)].filter(Boolean))].slice(0,40);
+ const opts=[];for(let k=-12;k<=3;k++)opts.push(addM(curYM(),k));if(e.inici&&!opts.includes(e.inici))opts.unshift(e.inici);
  modal('rebut',`${head(r?'Editar rebut':'Nou rebut fix')}
  <div class="seg" role="radiogroup" aria-label="Tipus">${[['despesa','Despesa fixa'],['ingres','Ingrés fix']].map(([v,l])=>`<label><input type="radio" name="tipus" value="${v}" ${e.tipus===v?'checked':''}><span>${l}</span></label>`).join('')}</div>
- <label class="f"><span>Nom</span><input name="nom" value="${esc(e.nom)}" maxlength="40" placeholder="Llum, lloguer, nòmina…" required></label>
  <label class="amt"><span class="sr">Import</span><input name="import" inputmode="decimal" placeholder="0,00" value="${e.import!==''?esc(String(e.import).replace('.',',')):''}"><b>€</b></label><p class="err" id="err" hidden>Cal un nom i un import més gran que zero.</p>
- <div class="row2"><label class="f"><span>Categoria</span><select name="cat">${S.cfg.cats.map(c=>`<option value="${esc(c.id)}" ${c.id===e.cat?'selected':''}>${esc(c.nom)}${c.tipus==='i'?' (ingrés)':''}</option>`).join('')}</select></label><label class="f"><span>Dia del mes</span><input name="dia" type="number" min="1" max="31" value="${+e.dia||1}"></label></div>
- <div><label class="f"><span>Comença</span><select name="inici">${opts.map(o=>`<option value="${o}" ${o===e.inici?'selected':''}>${ymLabel(o)}</option>`).join('')}</select></label></div>
- <div class="dfoot">${r?`<button type="button" class="btn dang" data-act="rdel">${ic('trash')}Esborrar</button>`:''}<button type="button" class="btn ghost" data-act="close">Cancel·lar</button><button class="btn pri">Desar</button></div>`)}
-function submitRebut(fd){const imp=num(fd.get('import')),nom=String(fd.get('nom')||'').trim().slice(0,40);if(!(imp>0)||!nom){$('#err').hidden=false;return}
- const e={...S.edit,nom,import:imp,tipus:fd.get('tipus')==='ingres'?'ingres':'despesa',cat:fd.get('cat'),dia:Math.max(1,Math.min(31,parseInt(fd.get('dia'))||1)),inici:fd.get('inici')};
+ <fieldset class="only-d"><legend>Categoria</legend><div class="chips">${dc.map(c=>chip('cat',c,dsel)).join('')}</div></fieldset>
+ <fieldset class="only-i"><legend>Categoria</legend><div class="chips">${icx.map(c=>chip('cati',c,isel)).join('')}</div></fieldset>
+ ${altBox(dsel==='altres'?e.nom:'',altn)}
+ <label class="f notaf"><span>Nom</span><input name="nom" value="${esc(e.nom)}" maxlength="40" placeholder="Llum, lloguer, nòmina…"></label>
+ <div class="row2"><label class="f"><span>Dia del mes</span><input name="dia" type="number" min="1" max="31" value="${+e.dia||1}"></label><label class="f"><span>Comença</span><select name="inici">${opts.map(o=>`<option value="${o}" ${o===e.inici?'selected':''}>${ymLabel(o)}</option>`).join('')}</select></label></div>
+ <div class="dfoot">${r?`<button type="button" class="btn dang" data-act="rdel">${ic('trash')}Esborrar</button>`:''}<button type="button" class="btn ghost" data-act="close">Cancel·lar</button><button class="btn pri">Desar</button></div>`);
+ F.dataset.t=e.tipus==='ingres'?'ingres':'despesa';F.dataset.alt=dsel==='altres'?'1':''}
+function submitRebut(fd){const imp=num(fd.get('import')),tipus=fd.get('tipus')==='ingres'?'ingres':'despesa';let nom=String(fd.get('nom')||'').trim().slice(0,40),cat;
+ if(tipus==='despesa'){cat=fd.get('cat')||'altres';
+  if(cat==='altres'){const txt=String(fd.get('alt')||'').trim().slice(0,40);if(!txt){$('#erralt').hidden=false;F.querySelector('[name=alt]').focus();return}
+   nom=txt.charAt(0).toUpperCase()+txt.slice(1);if(fd.get('newcat')==='on')cat=newCat(txt).id}}
+ else cat=fd.get('cati')||'altresi';
+ if(!(imp>0)||!nom){$('#err').hidden=false;return}
+ const e={...S.edit,nom,import:imp,tipus,cat,dia:Math.max(1,Math.min(31,parseInt(fd.get('dia'))||1)),inici:fd.get('inici')};
  const i=S.cfg.rebuts.findIndex(r=>r.id===e.id);if(i<0)S.cfg.rebuts.push(e);else S.cfg.rebuts[i]=e;dlg.close();saveCfg(true);toast(i<0?'Rebut afegit: s\'apuntarà sol cada mes':'Rebut actualitzat')}
 
 function openMeta(g){const e=g?{...g}:{id:uid(),nom:'',meta:'',estalviat:0,limit:'',hist:[]};S.edit=e;
