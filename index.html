@@ -559,11 +559,10 @@ function rResum(){
  if(figEl)ro.unobserve(figEl);figEl=box.querySelector('#ritme');figEl._draw=()=>drawRitme(figEl,ym,pres);ro.observe(figEl);figEl._draw();
 }
 
-function diners(){const c=S.cfg,d0=/^\d{4}-\d{2}-\d{2}$/.test(c.saldoData||'')?c.saldoData:'',td=today();let b=+c.saldoInicial||0;
- for(const m of vis()){if(m.data>td||(d0&&m.data<d0))continue;if(m.tipus==='ingres')b+=+m.import||0;else if(m.tipus==='despesa')b-=+m.import||0}return Math.round(b*100)/100}
-function totHTML(){const t=diners(),si=+S.cfg.saldoInicial||0,d0=S.cfg.saldoData||'';
+function diners(){const td=today();let b=0;for(const m of vis()){if(m.data>td)continue;if(m.tipus==='ingres')b+=+m.import||0;else if(m.tipus==='despesa')b-=+m.import||0}return Math.round(b*100)/100}
+function totHTML(){const t=diners();
  return `<div class="lbl">Total</div><div class="big${t<0?' over':''}">${t<0?'−':''}${eur(Math.abs(t))}</div>
- <p class="sub tot">${si||d0?`Saldo inicial de <b>${eur0(si)}</b>${d0?' el '+esc(d0.split('-').reverse().join('/')):''} més tot el que has apuntat fins avui`:`Ingressos menys despeses de tot el que has apuntat. <a href="#ajustos">Posa el saldo inicial</a> perquè quadri amb el banc.`}</p>`}
+ <p class="sub tot">Ingressos menys despeses de tot el que has apuntat · <a href="#ajustos">Canviar pressupostos</a></p>`}
 function verdictOf(pres,tD,p){return !pres?'Posa pressupostos a Ajustos i el VU cobrarà vida.':!tD?'Silenci a l\'escenari: cap despesa encara.':p<.5?'Sona net. Anar fent.':p<.8?'Bon ritme, sense passar-se.':p<1?'Ja s\'acosta a l\'11…':p<=1.1?'A l\'11! Pressupost rebentat.':'Més enllà de l\'11. Feedback total.'}
 function rResumLong(box){
  const rg=rng(),td=today(),cur=curYM(),all=vis(),ms=all.filter(m=>rg.t(m.data));
@@ -696,11 +695,7 @@ function rAjustos(){
  const pres=cats('d').reduce((s,k)=>s+(+k.pres||0),0);
  box.innerHTML=` <section id="pres"><div class="sechead"><h2 class="h">Pressupostos</h2><p>Escriu a la casella <b style="color:var(--ink)">€/mes</b> el màxim que vols gastar cada mes en cada categoria (0 = sense límit). Total: <b style="color:var(--ink)">${eur0(pres)}</b> al mes.</p></div><div class="card set" id="cd">${cats('d').map(crow).join('')}${S.ro?'':`<p><button type="button" class="btn ghost" data-act="cadd" data-t="d">${ic('plus')}Nova categoria</button></p>`}</div></section>
  <section><div class="sechead"><h2 class="h">Categories d'ingrés</h2></div><div class="card set">${cats('i').map(crow).join('')}${S.ro?'':`<p><button type="button" class="btn ghost" data-act="cadd" data-t="i">${ic('plus')}Nova categoria</button></p>`}</div></section>
-<section class="grid2">
- <div class="card set"><h3>Diners que tinc</h3><p class="note">Posa quants diners tenies (banc i efectiu) el dia que vas començar a apuntar. L'app hi suma els ingressos i hi resta les despeses des d'aquell dia.</p>
- <div class="row2"><label class="f"><span>Saldo inicial (€)</span><input data-k="si" inputmode="decimal" value="${esc(String(+c.saldoInicial||0).replace('.',','))}" ${dis}></label><label class="f"><span>Des del dia (opcional)</span><input type="date" data-k="sd" value="${esc(c.saldoData||'')}" ${dis}></label></div>
- <p class="note">Ara l'app calcula que tens <b style="color:var(--ink)">${eur(diners())}</b>.</p>
- ${S.ro?'':`<div class="crow"><input id="real" inputmode="decimal" placeholder="Quant tens de veritat ara?" aria-label="Diners que tens de veritat ara"><button type="button" class="btn" data-act="quadra">Quadrar</button></div><p class="note">Si no coincideix amb el banc, escriu el que tens de veritat i toca Quadrar: s'ajusta el saldo inicial.</p>`}</div>
+<section>
  <div class="card set"><h3>Dades</h3><p class="note">Les dades es guarden només en aquest dispositiu i en aquest navegador: no passen per cap núvol. Si esborres les dades del navegador o canvies de mòbil, es perden, així que fes una còpia de tant en tant.${lsGet('backup')?' Última còpia: '+esc(new Date(+lsGet('backup')).toLocaleDateString('ca-ES'))+'.':' Encara no n\'has fet cap.'}</p>
  <div class="acts"><button type="button" class="btn pri" data-act="backup">Descarregar còpia</button><label class="btn" style="position:relative">Restaurar d'un fitxer<input type="file" accept=".json,application/json" id="fimp" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><button type="button" class="btn" data-act="csvall">Descarregar CSV</button>${S.ro?'':`<button type="button" class="btn" data-act="imp">Enganxar còpia</button><button type="button" class="btn" data-act="demo">Dades d'exemple</button><button type="button" class="btn dang" data-act="wipe">${ic('trash')}Esborrar-ho tot</button>`}</div></div>
  </section>`}
@@ -880,7 +875,6 @@ document.addEventListener('click',ev=>{
  case'nm':step(1);break;
  case'py':S.ym=addM(S.ym,-12);render();break;
  case'ny':S.ym=addM(S.ym,12);render();break;
- case'quadra':{const v=$('#real').value;if(!v.trim()){toast('Escriu quant tens de veritat ara');break}const real=num(v);S.cfg.saldoInicial=Math.round(((+S.cfg.saldoInicial||0)+real-diners())*100)/100;saveCfg(true);toast('Quadrat: ara tens '+eur(real));break}
  case'goym':S.ym=el.dataset.ym;go('resum');break;
  case'add':openMov();break;
  case'edit':{const m=S.movs.find(x=>x.id===id);if(m){if(S.ro)toast('Només lectura');else openMov(m)}break}
@@ -913,8 +907,6 @@ document.addEventListener('click',ev=>{
  }});
 $('#v-ajustos').addEventListener('input',ev=>{const k=ev.target.dataset.k;if(k==='split'){const v=+ev.target.value;$('#spa').textContent=S.cfg.persones.a+' '+v+'%';$('#spb').textContent=S.cfg.persones.b+' '+(100-v)+'%'}});
 $('#v-ajustos').addEventListener('change',ev=>{const t=ev.target,k=t.dataset.k;if(!k||S.ro)return;
- if(k==='si'){S.cfg.saldoInicial=num(t.value);saveCfg();return}
- if(k==='sd'){S.cfg.saldoData=/^\d{4}-\d{2}-\d{2}$/.test(t.value)?t.value:'';saveCfg();return}
  if(k==='pa'||k==='pb'){S.cfg.persones[k[1]]=t.value.trim().slice(0,20)||(k==='pa'?'Persona 1':'Persona 2')}
  else if(k==='split'){S.cfg.split=+t.value}
  else{const row=t.closest('.crow'),c=row&&S.cfg.cats.find(x=>x.id===row.dataset.id);if(!c)return;
