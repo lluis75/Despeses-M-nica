@@ -47,7 +47,9 @@ button{font:inherit;color:inherit}
 .mnav button{width:40px;height:40px;border-radius:50%;border:0;background:transparent;cursor:pointer;display:grid;place-items:center}
 .mnav button:hover{background:var(--p2)}
 .mnav span{font:400 19px/1 Anton,Impact,sans-serif;min-width:9.2ch;text-align:center;letter-spacing:.02em;white-space:nowrap}
-body[data-v=rebuts] .mnav,body[data-v=metes] .mnav,body[data-v=ajustos] .mnav{visibility:hidden}
+body[data-v=rebuts] .mnav,body[data-v=metes] .mnav,body[data-v=ajustos] .mnav,body[data-v=rebuts] .per,body[data-v=metes] .per,body[data-v=ajustos] .per,body[data-v=any] .per{visibility:hidden}
+body[data-per=tot] .mnav button{visibility:hidden}
+.per{padding:3px}.per label{min-height:36px;padding:0 14px;font-size:14px}
 .sync{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);white-space:nowrap}
 .sync::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mute)}
 .sync.db::before{background:var(--grow);box-shadow:0 0 8px var(--grow)}
@@ -135,7 +137,7 @@ section{margin-bottom:clamp(22px,3vw,34px)}
 .ma{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ma.ingres{color:var(--grow)}.ma.liquidacio{color:var(--chrome)}
 .day{display:flex;justify-content:space-between;gap:10px;padding:16px 8px 6px;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line);margin-bottom:4px;font-weight:600}
-.filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr)) auto;gap:10px;margin-bottom:12px}
+.filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .llsum{display:flex;flex-wrap:wrap;gap:6px 22px;padding:12px 16px;background:var(--p);border:1px solid var(--line);border-radius:12px;font-size:15px}
 .llsum b{font-variant-numeric:tabular-nums}
 .empty{text-align:center;padding:40px 16px;border:1px dashed var(--line);border-radius:var(--r);color:var(--mute)}
@@ -269,7 +271,9 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
  .logo svg{width:30px;height:30px}
  .mnav span{font-size:15px;min-width:0}
  .mnav button{width:32px;height:32px}
- .bar{flex-wrap:nowrap;padding-inline:12px}
+ .bar{flex-wrap:wrap;padding-inline:12px;row-gap:8px}
+ .per{order:5;width:100%}
+ body[data-v=rebuts] .per,body[data-v=metes] .per,body[data-v=ajustos] .per,body[data-v=any] .per{display:none}
 }
 @media(max-width:600px){
  table{font-size:13px}
@@ -291,6 +295,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
    <span><b>MONI<i>SPEND</i></b><small>Despeses de casa</small></span>
   </a>
   <div class="mnav"><button type="button" data-act="pm" aria-label="Mes anterior"><svg class="ic" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><span id="mlab">—</span><button type="button" data-act="nm" aria-label="Mes següent"><svg class="ic" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
+  <div class="seg per" role="radiogroup" aria-label="Període"><label><input type="radio" name="per" value="mes"><span>Mes</span></label><label><input type="radio" name="per" value="any"><span>Any</span></label><label><input type="radio" name="per" value="tot"><span>Tot</span></label></div>
   <span id="sync" class="sync">Connectant…</span>
  </div>
  <nav id="tabs" aria-label="Seccions"></nav>
@@ -305,7 +310,6 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
    <input id="fq" type="search" placeholder="Cerca per nota, categoria, import…" aria-label="Cerca" autocomplete="off">
    <select id="fcat" aria-label="Categoria"></select>
    <select id="ftip" aria-label="Tipus"><option value="">Tots els tipus</option><option value="despesa">Despeses</option><option value="ingres">Ingressos</option></select>
-   <div class="seg" role="radiogroup" aria-label="Abast"><label><input type="radio" name="abast" value="mes" checked><span>Mes</span></label><label><input type="radio" name="abast" value="tot"><span>Tot</span></label></div>
   </div>
   <div id="llSum" class="llsum"></div>
   <div id="llBody"></div>
@@ -401,7 +405,7 @@ cats:[
 rebuts:[],metes:[]};
 const METODES=['Targeta','Efectiu','Bizum','Transferència','Domiciliació'];
 
-const S={cfg:clone(DEF),movs:[],ym:curYM(),view:'resum',f:{q:'',cat:'',qui:'',tipus:'',abast:'mes'},mode:'loading',ro:false,lm:false,lc:false,modal:null,edit:null,onOk:null,toastFn:null,defer:false,note:''};
+const S={cfg:clone(DEF),movs:[],ym:curYM(),view:'resum',f:{q:'',cat:'',qui:'',tipus:''},per:['mes','any','tot'].includes(lsGet('per'))?lsGet('per'):'mes',mode:'loading',ro:false,lm:false,lc:false,modal:null,edit:null,onOk:null,toastFn:null,defer:false,note:''};
 let db=null,dl=null,lastAng=-60;
 const dlg=$('#dlg'),F=$('#dlgF');
 
@@ -451,8 +455,14 @@ $('#tabs').innerHTML=VIEWS.map(([v,l])=>`<a href="#${v}" data-v="${v}">${ic(v)}$
 const ro=new ResizeObserver(es=>{for(const e of es)if(e.target._draw)e.target._draw()});
 let figEl=null;
 
+function rng(){const cur=curYM(),cy=cur.slice(0,4);
+ if(S.per==='any'){const y=S.ym.slice(0,4);return{k:'any',y,t:d=>d.startsWith(y),lbl:'el '+y,months:y<cy?12:y===cy?+cur.slice(5):12,label:y}}
+ if(S.per==='tot'){const ds=vis().map(m=>m.data).sort();const f=(ds[0]||today()).slice(0,7);let n=1,x=f;while(x<cur&&n<600){x=addM(x,1);n++}return{k:'tot',t:()=>true,lbl:'en total',months:n,label:'Tots els anys',first:f}}
+ return{k:'mes',t:d=>d.startsWith(S.ym),lbl:deMes(+S.ym.slice(5)-1),months:1,label:ymLabel(S.ym)}}
+function step(k){if(S.per==='tot')return;S.ym=addM(S.ym,S.per==='any'?12*k:k);render()}
 function render(){
- $('#mlab').textContent=ymLabel(S.ym);
+ const rg=rng();$('#mlab').textContent=rg.label;document.body.dataset.per=S.per;for(const r of document.querySelectorAll('[name=per]'))r.checked=r.value===S.per;
+ for(const b of document.querySelectorAll('.mnav button'))b.setAttribute('aria-label',(b.dataset.act==='pm'?'':'')+(S.per==='any'?(b.dataset.act==='pm'?'Any anterior':'Any següent'):(b.dataset.act==='pm'?'Mes anterior':'Mes següent')));
  document.body.dataset.v=S.view;
  for(const a of document.querySelectorAll('#tabs a'))a.toggleAttribute('aria-current',a.dataset.v===S.view);
  for(const el of document.querySelectorAll('.view'))el.hidden=el.id!=='v-'+S.view;
@@ -497,6 +507,7 @@ function gauge(p){
 function rResum(){
  const box=$('#v-resum');
  if(S.mode==='loading'){box.innerHTML=`<div class="loading"><p class="mk">Afinant els instruments…</p></div>`;return}
+ if(S.per!=='mes')return rResumLong(box);
  const ym=S.ym,td=today(),cur=curYM(),isCur=ym===cur,n=dim(ym),all=vis(),ms=all.filter(m=>m.data.startsWith(ym));
  const D=ms.filter(m=>m.tipus==='despesa'),I=ms.filter(m=>m.tipus==='ingres'),tD=sum(D),tI=sum(I);
  const dc=cats('d'),pres=dc.reduce((s,c)=>s+(+c.pres||0),0),p=pres?tD/pres:0;
@@ -544,6 +555,48 @@ function rResum(){
  if(figEl)ro.unobserve(figEl);figEl=box.querySelector('#ritme');figEl._draw=()=>drawRitme(figEl,ym,pres);ro.observe(figEl);figEl._draw();
 }
 
+function verdictOf(pres,tD,p){return !pres?'Posa pressupostos a Ajustos i el VU cobrarà vida.':!tD?'Silenci a l\'escenari: cap despesa encara.':p<.5?'Sona net. Anar fent.':p<.8?'Bon ritme, sense passar-se.':p<1?'Ja s\'acosta a l\'11…':p<=1.1?'A l\'11! Pressupost rebentat.':'Més enllà de l\'11. Feedback total.'}
+function rResumLong(box){
+ const rg=rng(),td=today(),cur=curYM(),all=vis(),ms=all.filter(m=>rg.t(m.data));
+ const D=ms.filter(m=>m.tipus==='despesa'),I=ms.filter(m=>m.tipus==='ingres'),tD=sum(D),tI=sum(I),Dpast=D.filter(m=>m.data<=td),tP=sum(Dpast);
+ const dc=cats('d'),presM=dc.reduce((s,c)=>s+(+c.pres||0),0),pres=presM*rg.months,p=pres?tP/pres:0,g=gauge(p),bal=tI-tD;
+ let cmpL='',cmpV=null;
+ if(rg.k==='any'){const py=String(+rg.y-1),lim=rg.y===cur.slice(0,4)?td.slice(4):'-12-31';const pv=sum(all.filter(m=>m.tipus==='despesa'&&m.data.startsWith(py)&&m.data.slice(4)<=lim));cmpL=rg.y===cur.slice(0,4)?'vs. el '+py+' fins avui':'vs. el '+py;cmpV=pv?(tP-pv)/pv:null}
+ const chs=dc.map(c=>{const t=sum(Dpast.filter(m=>m.cat===c.id)),pr=(+c.pres||0)*rg.months,pc=pr?t/pr:(t?1:0),h=Math.min(pc,1)*100,over=pr&&t>pr;
+  return`<button type="button" class="ch${over?' over':''}" style="--c:${col(c.col)}" data-act="fcat" data-id="${esc(c.id)}" title="${esc(c.nom)}: veure moviments"><span class="track"><i style="height:${h}%"></i><b class="knob" style="bottom:${h}%"></b></span>${ic(c.ic)}<span class="cn">${esc(c.nom)}</span><span class="cv">${eur0(t)}</span><span class="cp">${pr?(over?'+'+Math.round((pc-1)*100)+'%':'de '+eur0(pr)):'sense límit'}</span></button>`}).join('');
+ let items=[];
+ if(rg.k==='any')items=MESC.map((l,i)=>{const ym=rg.y+'-'+pad(i+1),x=ms.filter(m=>m.data.startsWith(ym));return{l,key:ym,per:'mes',d:sum(x.filter(m=>m.tipus==='despesa')),i:sum(x.filter(m=>m.tipus==='ingres')),sel:false}});
+ else{const y0=+rg.first.slice(0,4),y1=+cur.slice(0,4);for(let y=y0;y<=y1;y++){const x=ms.filter(m=>m.data.startsWith(y+''));items.push({l:String(y),key:y+S.ym.slice(4),per:'any',d:sum(x.filter(m=>m.tipus==='despesa')),i:sum(x.filter(m=>m.tipus==='ingres'))})}}
+ const mx=Math.max(1,...items.map(x=>Math.max(x.d,x.i))),nc=items.length;
+ const bars=`<div class="ybars" style="grid-template-columns:repeat(${nc},minmax(0,1fr))">${items.map(x=>`<button type="button" class="ycol" data-act="gper" data-per="${x.per}" data-ym="${x.key}" title="${esc(x.l)}: despeses ${esc(eur(x.d))}, ingressos ${esc(eur(x.i))}" aria-label="${esc(x.l)}"><i style="height:${x.d/mx*100}%"></i><i class="in" style="height:${x.i/mx*100}%"></i></button>`).join('')}</div><div class="ylab" style="grid-template-columns:repeat(${nc},minmax(0,1fr))">${items.map(x=>`<span>${esc(x.l)}</span>`).join('')}</div>`;
+ const top=[...D].sort((a,b)=>b.import-a.import).slice(0,5);
+ const last5=[...ms].filter(m=>m.data<=td).sort((a,b)=>b.data.localeCompare(a.data)||(b.creat||0)-(a.creat||0)).slice(0,5);
+ const fut=sum(D.filter(m=>m.data>td));
+ box.innerHTML=`
+ <section class="hero">
+  <div class="amp" data-act="vu" role="button" tabindex="0" aria-label="Toca el vúmetre: solo de guitarra"><div class="bezel">${g.svg}</div><div class="ampfoot"><span><span class="led${p>1?' on':''}"></span>${p>1?'Clip! T\'has passat':'Toca el VU'}</span><span class="jack"><i></i><i></i></span></div></div>
+  <div class="stat">
+   <div class="lbl">Gastat ${esc(rg.lbl)}</div>
+   <div class="big${p>1?' over':''}">${eur(tP)}</div>
+   <p class="sub">${pres?`de <b>${eur0(pres)}</b> de pressupost (${rg.months} ${rg.months===1?'mes':'mesos'}) · ${tP<=pres?`queden <b>${eur(pres-tP)}</b>`:`<b class="neg">${eur(tP-pres)}</b> de més`}`:'Sense pressupost definit'}${fut?` · <b>${eur(fut)}</b> programat`:''}</p>
+   <p class="mk verdict">${esc(verdictOf(pres,tP,p))}</p>
+   <div class="kpis">
+    <div class="kpi"><span>Ingressos</span><b class="pos">${eur0(tI)}</b></div>
+    <div class="kpi"><span>Balanç</span><b class="${bal>=0?'pos':'neg'}">${bal>=0?'+':'−'}${eur0(Math.abs(bal))}</b></div>
+    <div class="kpi"><span>Despesa mitjana al mes</span><b>${eur0(tP/rg.months)}</b></div>
+    ${rg.k==='any'?`<div class="kpi"><span>${esc(cmpL)}</span><b>${cmpV===null?'—':(cmpV>0?'+':'')+Math.round(cmpV*100)+'%'}</b>${cmpV===null?'':`<em class="${cmpV>0?'neg':'pos'}">${cmpV>0?'més':'menys'}</em>`}</div>`:`<div class="kpi"><span>Estalvi mitjà al mes</span><b class="${bal>=0?'pos':'neg'}">${bal>=0?'+':'−'}${eur0(Math.abs(bal)/rg.months)}</b></div>`}
+   </div>
+  </div>
+ </section>
+ <section><div class="sechead"><h2 class="h">Taula de mescles</h2><p>El límit de cada canal és el pressupost mensual multiplicat pels ${rg.months} ${rg.months===1?'mes':'mesos'} ${rg.k==='any'?'de l\'any':'amb dades'}.</p></div><div class="mixer">${chs}</div></section>
+ <section class="grid2">
+  <div class="card"><h3>${rg.k==='any'?'Mes a mes':'Any a any'}</h3>${bars}<div class="legend"><span><i style="border-color:var(--red)"></i>Despeses</span><span><i style="border-color:var(--grow)"></i>Ingressos</span><span>Toca una columna per obrir-la</span></div></div>
+  <div class="card"><h3>Les més sonades</h3>${top.length?top.map(m=>row(m,true)).join(''):'<p class="mute">Encara no hi ha despeses.</p>'}</div>
+ </section>
+ <section><div class="card"><h3>Últims moviments</h3>${last5.length?last5.map(m=>row(m,true)).join('')+`<p><a class="btn ghost" href="#llista">${ic('llista')}Veure'ls tots</a></p>`:'<p class="mute">Encara no hi ha moviments.</p>'}</div></section>`;
+ const nd=box.querySelector('#ndl');nd.getBoundingClientRect();requestAnimationFrame(()=>{nd.style.transform=`rotate(${g.ang}deg)`});lastAng=g.ang;
+ if(figEl){ro.unobserve(figEl);figEl=null}
+}
 function cumOf(ym){const n=dim(ym),d=Array(n+1).fill(0);for(const m of vis())if(m.tipus==='despesa'&&m.data.startsWith(ym))d[+m.data.slice(8)]+=+m.import||0;for(let i=1;i<=n;i++)d[i]+=d[i-1];return d}
 function drawRitme(el,ym,pres){
  const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;
@@ -569,20 +622,20 @@ function syncFilterOptions(){
  const oc=`<option value="">Totes les categories</option>`+S.cfg.cats.map(c=>`<option value="${esc(c.id)}">${esc(c.nom)}</option>`).join('');
  const fc=$('#fcat');if(fc._h!==oc){fc.innerHTML=oc;fc._h=oc}fc.value=S.f.cat;
  $('#ftip').value=S.f.tipus;if($('#fq').value!==S.f.q)$('#fq').value=S.f.q;
- for(const r of document.querySelectorAll('[name=abast]'))r.checked=r.value===S.f.abast}
+}
 function listed(){const f=S.f,q=f.q.trim().toLowerCase();let L=vis();
- if(f.abast==='mes')L=L.filter(m=>m.data.startsWith(S.ym));if(f.cat)L=L.filter(m=>m.cat===f.cat);if(f.tipus)L=L.filter(m=>m.tipus===f.tipus);
+ const rg=rng();L=L.filter(m=>rg.t(m.data));if(f.cat)L=L.filter(m=>m.cat===f.cat);if(f.tipus)L=L.filter(m=>m.tipus===f.tipus);
  if(q)L=L.filter(m=>[m.nota,catBy(m.cat).nom,m.metode,String(m.import).replace('.',','),eur(m.import)].join(' ').toLowerCase().includes(q));
  return L.sort((a,b)=>b.data.localeCompare(a.data)||(b.creat||0)-(a.creat||0))}
 function rLlista(){
  if(S.mode==='loading'){$('#llBody').innerHTML='<div class="loading"><p class="mk">Afinant els instruments…</p></div>';return}
  syncFilterOptions();const L=listed();
- $('#llTitle').textContent=S.f.abast==='mes'?'Moviments · '+ymLabel(S.ym):'Tots els moviments';
+ $('#llTitle').textContent=S.per==='tot'?'Tots els moviments':'Moviments · '+rng().label;
  const d=L.filter(m=>m.tipus==='despesa'),i=L.filter(m=>m.tipus==='ingres');
  $('#llSum').innerHTML=`<span>${L.length} moviment${L.length===1?'':'s'}</span><span>Despeses <b class="neg">${eur(sum(d))}</b></span><span>Ingressos <b class="pos">${eur(sum(i))}</b></span>`;
  if(!L.length){$('#llBody').innerHTML=`<div class="empty" style="margin-top:14px"><p class="mk">Res per aquí</p><p>${S.f.q||S.f.cat||S.f.tipus?'Cap moviment coincideix amb els filtres.':'Aquest mes encara no té moviments.'}</p><div class="acts">${S.f.q||S.f.cat||S.f.tipus?'<button type="button" class="btn" data-act="clearf">Treure filtres</button>':''}${S.ro?'':`<button type="button" class="btn pri" data-act="add">${ic('plus')}Afegir</button>`}</div></div>`;return}
  let h='',day='';const shown=L.slice(0,600);
- for(const m of shown){if(m.data!==day){day=m.data;const dd=shown.filter(x=>x.data===day&&x.tipus==='despesa');h+=`<div class="day"><span>${esc(dayLabel(day))}${S.f.abast==='tot'?' '+day.slice(0,4):''}</span><span>${dd.length?'−'+eur(sum(dd)):''}</span></div>`}h+=row(m)}
+ for(const m of shown){if(m.data!==day){day=m.data;const dd=shown.filter(x=>x.data===day&&x.tipus==='despesa');h+=`<div class="day"><span>${esc(dayLabel(day))}${S.per==='tot'?' '+day.slice(0,4):''}</span><span>${dd.length?'−'+eur(sum(dd)):''}</span></div>`}h+=row(m)}
  if(L.length>600)h+=`<p class="note" style="padding:12px 8px">Es mostren els 600 més recents. Fes servir els filtres per afinar.</p>`;
  $('#llBody').innerHTML=h}
 
@@ -802,8 +855,8 @@ document.addEventListener('click',ev=>{
  const findG=()=>S.cfg.metes.find(g=>g.id===id),findR=()=>S.cfg.rebuts.find(r=>r.id===id);
  switch(a){
  case'vu':VU.hit();break;
- case'pm':S.ym=addM(S.ym,-1);render();break;
- case'nm':S.ym=addM(S.ym,1);render();break;
+ case'pm':step(-1);break;
+ case'nm':step(1);break;
  case'py':S.ym=addM(S.ym,-12);render();break;
  case'ny':S.ym=addM(S.ym,12);render();break;
  case'goym':S.ym=el.dataset.ym;go('resum');break;
@@ -813,8 +866,9 @@ document.addEventListener('click',ev=>{
  case'mdel':{const m={...S.edit};dlg.close();
   const p=m.rec?saveMov({...m,esborrat:true}):hardDel(m.id);act(p);
   toast('Moviment esborrat',{label:'Desfer',fn:()=>{const r={...m};delete r.esborrat;act(saveMov(r))}});break}
- case'fcat':S.f={q:'',cat:id,qui:'',tipus:'',abast:'mes'};go('llista');break;
- case'clearf':S.f={q:'',cat:'',qui:'',tipus:'',abast:S.f.abast};rLlista();break;
+ case'fcat':S.f={q:'',cat:id,qui:'',tipus:''};go('llista');break;
+ case'clearf':S.f={q:'',cat:'',qui:'',tipus:''};rLlista();break;
+ case'gper':S.per=el.dataset.per;lsSet('per',S.per);if(el.dataset.ym)S.ym=el.dataset.ym;render();break;
  case'csvlist':copyText(csv(listed()),'CSV');break;
  case'csvall':if(dl)dl.save({filename:'despeses-'+today()+'.csv',data:'\ufeff'+csv(vis())}).then(()=>toast('CSV descarregat'),()=>copyText(csv(vis()),'CSV'));else if(fileDl('despeses-'+today()+'.csv','\ufeff'+csv(vis()),'text/csv')){toast('CSV descarregat')}else copyText(csv(vis()),'CSV');break;
  case'backup':case'json':backup();break;
@@ -845,9 +899,9 @@ $('#v-ajustos').addEventListener('change',ev=>{const t=ev.target,k=t.dataset.k;i
 $('#fq').addEventListener('input',e=>{S.f.q=e.target.value;rLlista()});
 $('#fcat').addEventListener('change',e=>{S.f.cat=e.target.value;rLlista()});
 $('#ftip').addEventListener('change',e=>{S.f.tipus=e.target.value;rLlista()});
-for(const r of document.querySelectorAll('[name=abast]'))r.addEventListener('change',e=>{S.f.abast=e.target.value;rLlista()});
+for(const r of document.querySelectorAll('[name=per]'))r.addEventListener('change',e=>{S.per=e.target.value;lsSet('per',S.per);render()});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.act==='vu'){e.preventDefault();VU.hit();return}if(dlg.open||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)||e.metaKey||e.ctrlKey||e.altKey)return;
- if(e.key==='n'||e.key==='N'){e.preventDefault();openMov()}else if(e.key==='ArrowLeft'&&S.view!=='any'){S.ym=addM(S.ym,-1);render()}else if(e.key==='ArrowRight'&&S.view!=='any'){S.ym=addM(S.ym,1);render()}});
+ if(e.key==='n'||e.key==='N'){e.preventDefault();openMov()}else if(e.key==='ArrowLeft'&&S.view!=='any'){step(-1)}else if(e.key==='ArrowRight'&&S.view!=='any'){step(1)}});
 
 /* ---------- arrencada ---------- */
 async function init(){
