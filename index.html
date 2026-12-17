@@ -100,6 +100,8 @@ section{margin-bottom:clamp(22px,3vw,34px)}
 .kpi span{display:block;font-size:13px;color:var(--mute)}
 .kpi b{font:400 24px/1.15 Anton,Impact,sans-serif;letter-spacing:.02em;white-space:nowrap}
 .kpi em{font-style:normal;font-size:13px;margin-left:4px}
+.kpi small{display:block;font-size:13px;color:var(--mute);line-height:1.3}
+.big.pos{color:var(--ink)}.tot a{color:var(--hot)}
 .pos{color:var(--grow)}.neg{color:var(--hot)}
 
 /* taula de mescles */
@@ -256,7 +258,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 #toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast button{border:0;background:#151213;color:#fff;border-radius:999px;min-height:36px;padding:0 14px;font-weight:700;cursor:pointer}
 
-@media(max-width:860px){.hero,.grid2{grid-template-columns:minmax(0,1fr)}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filters #fq{grid-column:1/-1}.yt{grid-template-columns:repeat(2,minmax(0,1fr))}.yt>div:nth-child(2){border-right:0}.yt>div:nth-child(3){padding-left:0}.yt>div:nth-child(n+3){border-top:1px solid var(--line)}}
+@media(max-width:860px){.hero,.grid2{grid-template-columns:minmax(0,1fr)}.hero .stat{order:-1}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filters #fq{grid-column:1/-1}.yt{grid-template-columns:repeat(2,minmax(0,1fr))}.yt>div:nth-child(2){border-right:0}.yt>div:nth-child(3){padding-left:0}.yt>div:nth-child(n+3){border-top:1px solid var(--line)}}
 @media(max-width:760px){
  #tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;justify-content:space-around;gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:#0e0b0c;border-top:1px solid var(--line);max-width:none}
  #tabs a{flex:1;flex-direction:column;gap:2px;padding:4px 2px;min-height:52px;font-size:13px;justify-content:center;border-radius:12px}
@@ -529,15 +531,15 @@ function rResum(){
  <section class="hero">
   <div class="amp" data-act="vu" role="button" tabindex="0" aria-label="Toca el vúmetre: solo de guitarra"><div class="bezel">${g.svg}</div><div class="ampfoot"><span><span class="led${p>1?' on':''}"></span>${p>1?'Clip! T\'has passat':'Toca el VU'}</span><span class="jack"><i></i><i></i></span></div></div>
   <div class="stat">
-   <div class="lbl">Gastat ${deMes(+ym.slice(5)-1)}</div>
-   <div class="big${p>1?' over':''}">${eur(tD)}</div>
-   <p class="sub">${pres?`de <b>${eur0(pres)}</b> de pressupost · ${tD<=pres?`queden <b>${eur(pres-tD)}</b>`:`<b class="neg">${eur(tD-pres)}</b> de més`}`:'Sense pressupost definit'}</p>
+   ${totHTML()}
    <p class="mk verdict">${esc(verdict)}</p>
    <div class="kpis">
-    <div class="kpi"><span>Ingressos</span><b class="pos">${eur(tI)}</b></div>
+    <div class="kpi"><span>Gastat ${deMes(+ym.slice(5)-1)}</span><b class="${p>1?'neg':''}">${eur(tD)}</b><small>${pres?(tD<=pres?'queden '+eur0(pres-tD)+' de '+eur0(pres):eur0(tD-pres)+' més del pressupost'):'sense pressupost'}</small></div>
+    <div class="kpi"><span>Ingressos ${deMes(+ym.slice(5)-1)}</span><b class="pos">${eur(tI)}</b></div>
     <div class="kpi"><span>Balanç del mes</span><b class="${bal>=0?'pos':'neg'}">${bal>=0?'+':'−'}${eur(Math.abs(bal))}</b></div>
-    <div class="kpi"><span>${isCur?'Previsió a final de mes':'Mitjana diària'}</span><b>${isCur?eur0(fore):eur(n?tD/n:0)}</b></div>
+    <div class="kpi"><span>${isCur?'Previsió de despesa a final de mes':'Pressupost del mes'}</span><b>${isCur?eur0(fore):eur0(pres)}</b></div>
     <div class="kpi"><span>${isCur?'vs. el mateix dia del mes passat':'vs. '+MES[+pym.slice(5)-1].toLowerCase()}</span><b>${dPct===null?'—':(dPct>0?'+':'')+Math.round(dPct*100)+'%'}</b>${dPct===null?'':`<em class="${dPct>0?'neg':'pos'}">${dPct>0?'més':'menys'}</em>`}</div>
+    <div class="kpi"><span>Mitjana diària</span><b>${eur(dayNow?tF/dayNow:0)}</b></div>
    </div>
   </div>
  </section>
@@ -555,6 +557,11 @@ function rResum(){
  if(figEl)ro.unobserve(figEl);figEl=box.querySelector('#ritme');figEl._draw=()=>drawRitme(figEl,ym,pres);ro.observe(figEl);figEl._draw();
 }
 
+function diners(){const c=S.cfg,d0=/^\d{4}-\d{2}-\d{2}$/.test(c.saldoData||'')?c.saldoData:'',td=today();let b=+c.saldoInicial||0;
+ for(const m of vis()){if(m.data>td||(d0&&m.data<d0))continue;if(m.tipus==='ingres')b+=+m.import||0;else if(m.tipus==='despesa')b-=+m.import||0}return Math.round(b*100)/100}
+function totHTML(){const t=diners(),si=+S.cfg.saldoInicial||0,d0=S.cfg.saldoData||'';
+ return `<div class="lbl">Diners que tens ara</div><div class="big${t<0?' over':''}">${t<0?'−':''}${eur(Math.abs(t))}</div>
+ <p class="sub tot">${si||d0?`Saldo inicial de <b>${eur0(si)}</b>${d0?' el '+esc(d0.split('-').reverse().join('/')):''} més tot el que has apuntat fins avui`:`Ingressos menys despeses de tot el que has apuntat. <a href="#ajustos">Posa el saldo inicial</a> perquè quadri amb el banc.`}</p>`}
 function verdictOf(pres,tD,p){return !pres?'Posa pressupostos a Ajustos i el VU cobrarà vida.':!tD?'Silenci a l\'escenari: cap despesa encara.':p<.5?'Sona net. Anar fent.':p<.8?'Bon ritme, sense passar-se.':p<1?'Ja s\'acosta a l\'11…':p<=1.1?'A l\'11! Pressupost rebentat.':'Més enllà de l\'11. Feedback total.'}
 function rResumLong(box){
  const rg=rng(),td=today(),cur=curYM(),all=vis(),ms=all.filter(m=>rg.t(m.data));
@@ -576,13 +583,12 @@ function rResumLong(box){
  <section class="hero">
   <div class="amp" data-act="vu" role="button" tabindex="0" aria-label="Toca el vúmetre: solo de guitarra"><div class="bezel">${g.svg}</div><div class="ampfoot"><span><span class="led${p>1?' on':''}"></span>${p>1?'Clip! T\'has passat':'Toca el VU'}</span><span class="jack"><i></i><i></i></span></div></div>
   <div class="stat">
-   <div class="lbl">Gastat ${esc(rg.lbl)}</div>
-   <div class="big${p>1?' over':''}">${eur(tP)}</div>
-   <p class="sub">${pres?`de <b>${eur0(pres)}</b> de pressupost (${rg.months} ${rg.months===1?'mes':'mesos'}) · ${tP<=pres?`queden <b>${eur(pres-tP)}</b>`:`<b class="neg">${eur(tP-pres)}</b> de més`}`:'Sense pressupost definit'}${fut?` · <b>${eur(fut)}</b> programat`:''}</p>
+   ${totHTML()}
    <p class="mk verdict">${esc(verdictOf(pres,tP,p))}</p>
    <div class="kpis">
-    <div class="kpi"><span>Ingressos</span><b class="pos">${eur0(tI)}</b></div>
-    <div class="kpi"><span>Balanç</span><b class="${bal>=0?'pos':'neg'}">${bal>=0?'+':'−'}${eur0(Math.abs(bal))}</b></div>
+    <div class="kpi"><span>Gastat ${esc(rg.lbl)}</span><b class="${p>1?'neg':''}">${eur0(tP)}</b><small>${pres?(tP<=pres?'queden '+eur0(pres-tP)+' de '+eur0(pres):eur0(tP-pres)+' més del pressupost'):'sense pressupost'}${fut?' · '+eur0(fut)+' programat':''}</small></div>
+    <div class="kpi"><span>Ingressos ${esc(rg.lbl)}</span><b class="pos">${eur0(tI)}</b></div>
+    <div class="kpi"><span>Balanç ${esc(rg.lbl)}</span><b class="${bal>=0?'pos':'neg'}">${bal>=0?'+':'−'}${eur0(Math.abs(bal))}</b></div>
     <div class="kpi"><span>Despesa mitjana al mes</span><b>${eur0(tP/rg.months)}</b></div>
     ${rg.k==='any'?`<div class="kpi"><span>${esc(cmpL)}</span><b>${cmpV===null?'—':(cmpV>0?'+':'')+Math.round(cmpV*100)+'%'}</b>${cmpV===null?'':`<em class="${cmpV>0?'neg':'pos'}">${cmpV>0?'més':'menys'}</em>`}</div>`:`<div class="kpi"><span>Estalvi mitjà al mes</span><b class="${bal>=0?'pos':'neg'}">${bal>=0?'+':'−'}${eur0(Math.abs(bal)/rg.months)}</b></div>`}
    </div>
@@ -686,7 +692,11 @@ function rAjustos(){
  const c=S.cfg,dis=S.ro?'disabled':'';
  const crow=k=>`<div class="crow" data-id="${esc(k.id)}"><input type="color" value="${col(k.col)}" data-k="col" aria-label="Color" ${dis}><select data-k="ic" aria-label="Icona" ${dis}>${ICK.map(n=>`<option value="${n}" ${k.ic===n?'selected':''}>${ICN[n]||n}</option>`).join('')}</select><input class="nm" data-k="nom" value="${esc(k.nom)}" aria-label="Nom" maxlength="30" ${dis}>${k.tipus==='d'?`<input class="pr" data-k="pres" inputmode="decimal" value="${esc(String(k.pres||0).replace('.',','))}" aria-label="Pressupost mensual de ${esc(k.nom)}" ${dis}>`:''}${S.ro?'':`<button type="button" class="ib" data-act="cdel" data-id="${esc(k.id)}" aria-label="Esborrar ${esc(k.nom)}">${ic('trash')}</button>`}</div>`;
  const pres=cats('d').reduce((s,k)=>s+(+k.pres||0),0);
- box.innerHTML=`<section>
+ box.innerHTML=`<section class="grid2">
+ <div class="card set"><h3>Diners que tinc</h3><p class="note">Posa quants diners tenies (banc i efectiu) el dia que vas començar a apuntar. L'app hi suma els ingressos i hi resta les despeses des d'aquell dia.</p>
+ <div class="row2"><label class="f"><span>Saldo inicial (€)</span><input data-k="si" inputmode="decimal" value="${esc(String(+c.saldoInicial||0).replace('.',','))}" ${dis}></label><label class="f"><span>Des del dia (opcional)</span><input type="date" data-k="sd" value="${esc(c.saldoData||'')}" ${dis}></label></div>
+ <p class="note">Ara l'app calcula que tens <b style="color:var(--ink)">${eur(diners())}</b>.</p>
+ ${S.ro?'':`<div class="crow"><input id="real" inputmode="decimal" placeholder="Quant tens de veritat ara?" aria-label="Diners que tens de veritat ara"><button type="button" class="btn" data-act="quadra">Quadrar</button></div><p class="note">Si no coincideix amb el banc, escriu el que tens de veritat i toca Quadrar: s'ajusta el saldo inicial.</p>`}</div>
  <div class="card set"><h3>Dades</h3><p class="note">Les dades es guarden només en aquest dispositiu i en aquest navegador: no passen per cap núvol. Si esborres les dades del navegador o canvies de mòbil, es perden, així que fes una còpia de tant en tant.${lsGet('backup')?' Última còpia: '+esc(new Date(+lsGet('backup')).toLocaleDateString('ca-ES'))+'.':' Encara no n\'has fet cap.'}</p>
  <div class="acts"><button type="button" class="btn pri" data-act="backup">Descarregar còpia</button><label class="btn" style="position:relative">Restaurar d'un fitxer<input type="file" accept=".json,application/json" id="fimp" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><button type="button" class="btn" data-act="csvall">Descarregar CSV</button>${S.ro?'':`<button type="button" class="btn" data-act="imp">Enganxar còpia</button><button type="button" class="btn" data-act="demo">Dades d'exemple</button><button type="button" class="btn dang" data-act="wipe">${ic('trash')}Esborrar-ho tot</button>`}</div></div>
  </section>
@@ -694,7 +704,7 @@ function rAjustos(){
  <section><div class="sechead"><h2 class="h">Categories d'ingrés</h2></div><div class="card set">${cats('i').map(crow).join('')}${S.ro?'':`<p><button type="button" class="btn ghost" data-act="cadd" data-t="i">${ic('plus')}Nova categoria</button></p>`}</div></section>`}
 
 /* ---------- diàlegs ---------- */
-function modal(type,html){S.modal=type;F.dataset.t='';F.innerHTML=html;if(!dlg.open)dlg.showModal()}
+function modal(type,html){S.modal=type;F.dataset.t='';F.innerHTML=html;if(!dlg.open){dlg.showModal();if(!(history.state&&history.state.modal))history.pushState({v:S.view,d:depth,modal:1},'',location.hash)}}
 const head=t=>`<div class="dhead"><h2 class="h">${t}</h2><button type="button" class="ib" data-act="close" aria-label="Tancar">${ic('x')}</button></div>`;
 const chip=(name,c,sel)=>`<label class="chip" style="--c:${col(c.col)}"><input type="radio" name="${name}" value="${esc(c.id)}" ${c.id===sel?'checked':''}>${ic(c.ic)}<span>${esc(c.nom)}</span></label>`;
 function defDate(){return S.ym===curYM()?today():S.ym+'-01'}
@@ -785,7 +795,7 @@ F.addEventListener('submit',ev=>{ev.preventDefault();const fd=new FormData(F);
  else if(S.modal==='confirm'){dlg.close();const f=S.onOk;S.onOk=null;f&&f()}
  else if(S.modal==='import')doImport(String(fd.get('txt')||''))});
 F.addEventListener('change',ev=>{if(ev.target.name==='tipus')F.dataset.t=ev.target.value;if(ev.target.name==='cat'){F.dataset.alt=ev.target.value==='altres'?'1':'';if(ev.target.value==='altres'){const a=F.querySelector('[name=alt]');a&&setTimeout(()=>a.focus(),30)}}});
-dlg.addEventListener('close',()=>{S.modal=null});
+dlg.addEventListener('close',()=>{S.modal=null;if(popClose){popClose=false;return}setTimeout(()=>{if(!dlg.open&&history.state&&history.state.modal)history.back()},0)});
 F.addEventListener('input',ev=>{const n=ev.target.name;if(n==='alt'){const e=$('#erralt');if(e)e.hidden=true}if(n==='import'){const e=$('#err');if(e)e.hidden=true}});
 
 /* ---------- accions de dades ---------- */
@@ -847,9 +857,18 @@ const VU=(()=>{let ctx=null,an=null,data=null,src=null,raf=0,busy=false,smooth=0
 let tT;function toast(msg,action){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>${action?`<button type="button" data-act="toast">${esc(action.label)}</button>`:''}`;S.toastFn=action?action.fn:null;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),action?6500:2800)}
 
 /* ---------- esdeveniments ---------- */
-function go(v){if(location.hash!=='#'+v)location.hash=v;else route()}
-let routed=false;function route(){const h=location.hash.slice(1);S.view=VIEWS.some(v=>v[0]===h)?h:'resum';render();window.scrollTo(0,0)}
-window.addEventListener('hashchange',route);
+let depth=0,popClose=false;
+function go(v){if(v===S.view){render();return}depth++;history.pushState({v,d:depth},'','#'+v);route()}
+function route(){const h=location.hash.slice(1),nv=VIEWS.some(v=>v[0]===h)?h:'resum',ch=nv!==S.view;S.view=nv;render();if(ch)window.scrollTo(0,0)}
+function back(){if(dlg.open){dlg.close();return}if(depth>0)history.back();else if(S.view!=='resum'){history.replaceState({v:'resum',d:0},'','#resum');route()}}
+window.addEventListener('popstate',e=>{const st=e.state||{};if(dlg.open&&!st.modal){popClose=true;dlg.close()}depth=st.d||0;route()});
+window.addEventListener('hashchange',()=>{if(!history.state){history.replaceState({v:location.hash.slice(1),d:depth},'');route()}});
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const v=a.getAttribute('href').slice(1);if(VIEWS.some(x=>x[0]===v)){e.preventDefault();go(v)}},true);
+try{history.replaceState({v:location.hash.slice(1)||'resum',d:0},'')}catch(e){}
+{let sx=0,sy=0,st=0,ok=false;
+ document.addEventListener('touchstart',e=>{if(e.touches.length!==1){ok=false;return}const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now();ok=!e.target.closest('.mixer,.scroll,input,select,textarea,.ybars,dialog,.seg')},{passive:true});
+ document.addEventListener('touchend',e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+  if(Math.abs(dx)>70&&Math.abs(dy)<Math.abs(dx)*.6&&Date.now()-st<800&&S.view!=='resum'){const w=document.querySelector('.wrap');if(w&&!matchMedia('(prefers-reduced-motion: reduce)').matches){w.animate([{transform:'translateX(0)',opacity:1},{transform:`translateX(${dx<0?-40:40}px)`,opacity:.3}],{duration:140})}setTimeout(back,120)}},{passive:true})}
 document.addEventListener('click',ev=>{
  const el=ev.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,id=el.dataset.id;
  const findG=()=>S.cfg.metes.find(g=>g.id===id),findR=()=>S.cfg.rebuts.find(r=>r.id===id);
@@ -859,6 +878,7 @@ document.addEventListener('click',ev=>{
  case'nm':step(1);break;
  case'py':S.ym=addM(S.ym,-12);render();break;
  case'ny':S.ym=addM(S.ym,12);render();break;
+ case'quadra':{const v=$('#real').value;if(!v.trim()){toast('Escriu quant tens de veritat ara');break}const real=num(v);S.cfg.saldoInicial=Math.round(((+S.cfg.saldoInicial||0)+real-diners())*100)/100;saveCfg(true);toast('Quadrat: ara tens '+eur(real));break}
  case'goym':S.ym=el.dataset.ym;go('resum');break;
  case'add':openMov();break;
  case'edit':{const m=S.movs.find(x=>x.id===id);if(m){if(S.ro)toast('Només lectura');else openMov(m)}break}
@@ -891,6 +911,8 @@ document.addEventListener('click',ev=>{
  }});
 $('#v-ajustos').addEventListener('input',ev=>{const k=ev.target.dataset.k;if(k==='split'){const v=+ev.target.value;$('#spa').textContent=S.cfg.persones.a+' '+v+'%';$('#spb').textContent=S.cfg.persones.b+' '+(100-v)+'%'}});
 $('#v-ajustos').addEventListener('change',ev=>{const t=ev.target,k=t.dataset.k;if(!k||S.ro)return;
+ if(k==='si'){S.cfg.saldoInicial=num(t.value);saveCfg();return}
+ if(k==='sd'){S.cfg.saldoData=/^\d{4}-\d{2}-\d{2}$/.test(t.value)?t.value:'';saveCfg();return}
  if(k==='pa'||k==='pb'){S.cfg.persones[k[1]]=t.value.trim().slice(0,20)||(k==='pa'?'Persona 1':'Persona 2')}
  else if(k==='split'){S.cfg.split=+t.value}
  else{const row=t.closest('.crow'),c=row&&S.cfg.cats.find(x=>x.id===row.dataset.id);if(!c)return;
