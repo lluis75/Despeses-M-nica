@@ -100,6 +100,7 @@ section{margin-bottom:clamp(22px,3vw,34px)}
 .kpi span{display:block;font-size:13px;color:var(--mute)}
 .kpi b{font:400 24px/1.15 Anton,Impact,sans-serif;letter-spacing:.02em;white-space:nowrap}
 .kpi em{font-style:normal;font-size:13px;margin-left:4px}
+.lk{color:var(--hot);text-decoration:underline;text-underline-offset:2px}
 .kpi small{display:block;font-size:13px;color:var(--mute);line-height:1.3}
 .big.pos{color:var(--ink)}.tot a{color:var(--hot)}
 .pos{color:var(--grow)}.neg{color:var(--hot)}
@@ -246,13 +247,14 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .set{display:grid;gap:14px}
 .crow{display:flex;align-items:center;gap:8px}
 .crow select{width:120px;flex:none}
-.crow .pr{width:110px;flex:none;text-align:right}
+.prw{display:flex;align-items:center;gap:6px;flex:none}.prw span{font-size:13px;color:var(--mute);white-space:nowrap}
+.crow .pr{width:96px;flex:none;text-align:right}
 .split{display:flex;justify-content:space-between;font-weight:600;font-size:15px}
 .note{font-size:14px;color:var(--mute);margin:0}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
 .loading{display:grid;place-items:center;min-height:50vh}
 .loading .mk{font-size:28px;color:var(--mute)}
-.banner{background:#2a1f12;border:1px solid #5b4320;color:#f4d9a8;border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+.banner{margin-top:8px;background:#2a1f12;border:1px solid #5b4320;color:#f4d9a8;border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:14px}
 
 #toast{position:fixed;left:50%;bottom:104px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:60;display:flex;align-items:center;gap:14px;background:#f3ede4;color:#151213;border-radius:999px;padding:10px 12px 10px 20px;font-weight:600;box-shadow:0 10px 30px #000;transition:.25s;max-width:calc(100vw - 24px)}
 #toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
@@ -304,7 +306,6 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 </header>
 
 <main class="wrap">
- <div id="banner" class="banner" hidden></div>
  <div id="v-resum" class="view"></div>
  <div id="v-llista" class="view" hidden>
   <div class="sechead"><h2 class="h" id="llTitle">Moviments</h2><button type="button" class="btn ghost" data-act="csvlist">Copiar en CSV</button></div>
@@ -320,6 +321,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
  <div id="v-rebuts" class="view" hidden></div>
  <div id="v-metes" class="view" hidden></div>
  <div id="v-ajustos" class="view" hidden></div>
+ <div id="banner" class="banner" hidden></div>
 </main>
 
 <button type="button" class="fab" id="fab" data-act="add"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>AFEGIR</button>
@@ -534,7 +536,7 @@ function rResum(){
    ${totHTML()}
    <p class="mk verdict">${esc(verdict)}</p>
    <div class="kpis">
-    <div class="kpi"><span>Gastat ${deMes(+ym.slice(5)-1)}</span><b class="${p>1?'neg':''}">${eur(tD)}</b><small>${pres?(tD<=pres?'queden '+eur0(pres-tD)+' de '+eur0(pres):eur0(tD-pres)+' més del pressupost'):'sense pressupost'}</small></div>
+    <div class="kpi"><span>Gastat ${deMes(+ym.slice(5)-1)}</span><b class="${p>1?'neg':''}">${eur(tD)}</b><small>${pres?(tD<=pres?'queden '+eur0(pres-tD)+' de '+eur0(pres):eur0(tD-pres)+' més del pressupost'):'sense pressupost'} · <a href="#ajustos" class="lk">canviar</a></small></div>
     <div class="kpi"><span>Ingressos ${deMes(+ym.slice(5)-1)}</span><b class="pos">${eur(tI)}</b></div>
     <div class="kpi"><span>Balanç del mes</span><b class="${bal>=0?'pos':'neg'}">${bal>=0?'+':'−'}${eur(Math.abs(bal))}</b></div>
     <div class="kpi"><span>${isCur?'Previsió de despesa a final de mes':'Pressupost del mes'}</span><b>${isCur?eur0(fore):eur0(pres)}</b></div>
@@ -560,7 +562,7 @@ function rResum(){
 function diners(){const c=S.cfg,d0=/^\d{4}-\d{2}-\d{2}$/.test(c.saldoData||'')?c.saldoData:'',td=today();let b=+c.saldoInicial||0;
  for(const m of vis()){if(m.data>td||(d0&&m.data<d0))continue;if(m.tipus==='ingres')b+=+m.import||0;else if(m.tipus==='despesa')b-=+m.import||0}return Math.round(b*100)/100}
 function totHTML(){const t=diners(),si=+S.cfg.saldoInicial||0,d0=S.cfg.saldoData||'';
- return `<div class="lbl">Diners que tens ara</div><div class="big${t<0?' over':''}">${t<0?'−':''}${eur(Math.abs(t))}</div>
+ return `<div class="lbl">Total</div><div class="big${t<0?' over':''}">${t<0?'−':''}${eur(Math.abs(t))}</div>
  <p class="sub tot">${si||d0?`Saldo inicial de <b>${eur0(si)}</b>${d0?' el '+esc(d0.split('-').reverse().join('/')):''} més tot el que has apuntat fins avui`:`Ingressos menys despeses de tot el que has apuntat. <a href="#ajustos">Posa el saldo inicial</a> perquè quadri amb el banc.`}</p>`}
 function verdictOf(pres,tD,p){return !pres?'Posa pressupostos a Ajustos i el VU cobrarà vida.':!tD?'Silenci a l\'escenari: cap despesa encara.':p<.5?'Sona net. Anar fent.':p<.8?'Bon ritme, sense passar-se.':p<1?'Ja s\'acosta a l\'11…':p<=1.1?'A l\'11! Pressupost rebentat.':'Més enllà de l\'11. Feedback total.'}
 function rResumLong(box){
@@ -586,7 +588,7 @@ function rResumLong(box){
    ${totHTML()}
    <p class="mk verdict">${esc(verdictOf(pres,tP,p))}</p>
    <div class="kpis">
-    <div class="kpi"><span>Gastat ${esc(rg.lbl)}</span><b class="${p>1?'neg':''}">${eur0(tP)}</b><small>${pres?(tP<=pres?'queden '+eur0(pres-tP)+' de '+eur0(pres):eur0(tP-pres)+' més del pressupost'):'sense pressupost'}${fut?' · '+eur0(fut)+' programat':''}</small></div>
+    <div class="kpi"><span>Gastat ${esc(rg.lbl)}</span><b class="${p>1?'neg':''}">${eur0(tP)}</b><small>${pres?(tP<=pres?'queden '+eur0(pres-tP)+' de '+eur0(pres):eur0(tP-pres)+' més del pressupost'):'sense pressupost'}${fut?' · '+eur0(fut)+' programat':''} · <a href="#ajustos" class="lk">canviar</a></small></div>
     <div class="kpi"><span>Ingressos ${esc(rg.lbl)}</span><b class="pos">${eur0(tI)}</b></div>
     <div class="kpi"><span>Balanç ${esc(rg.lbl)}</span><b class="${bal>=0?'pos':'neg'}">${bal>=0?'+':'−'}${eur0(Math.abs(bal))}</b></div>
     <div class="kpi"><span>Despesa mitjana al mes</span><b>${eur0(tP/rg.months)}</b></div>
@@ -690,18 +692,18 @@ function rMetes(){
 function rAjustos(){
  const box=$('#v-ajustos');if(S.mode==='loading'){box.innerHTML='';return}
  const c=S.cfg,dis=S.ro?'disabled':'';
- const crow=k=>`<div class="crow" data-id="${esc(k.id)}"><input type="color" value="${col(k.col)}" data-k="col" aria-label="Color" ${dis}><select data-k="ic" aria-label="Icona" ${dis}>${ICK.map(n=>`<option value="${n}" ${k.ic===n?'selected':''}>${ICN[n]||n}</option>`).join('')}</select><input class="nm" data-k="nom" value="${esc(k.nom)}" aria-label="Nom" maxlength="30" ${dis}>${k.tipus==='d'?`<input class="pr" data-k="pres" inputmode="decimal" value="${esc(String(k.pres||0).replace('.',','))}" aria-label="Pressupost mensual de ${esc(k.nom)}" ${dis}>`:''}${S.ro?'':`<button type="button" class="ib" data-act="cdel" data-id="${esc(k.id)}" aria-label="Esborrar ${esc(k.nom)}">${ic('trash')}</button>`}</div>`;
+ const crow=k=>`<div class="crow" data-id="${esc(k.id)}"><input type="color" value="${col(k.col)}" data-k="col" aria-label="Color" ${dis}><select data-k="ic" aria-label="Icona" ${dis}>${ICK.map(n=>`<option value="${n}" ${k.ic===n?'selected':''}>${ICN[n]||n}</option>`).join('')}</select><input class="nm" data-k="nom" value="${esc(k.nom)}" aria-label="Nom" maxlength="30" ${dis}>${k.tipus==='d'?`<label class="prw"><input class="pr" data-k="pres" inputmode="decimal" value="${esc(String(k.pres||0).replace('.',','))}" aria-label="Pressupost mensual de ${esc(k.nom)}" ${dis}><span>€/mes</span></label>`:''}${S.ro?'':`<button type="button" class="ib" data-act="cdel" data-id="${esc(k.id)}" aria-label="Esborrar ${esc(k.nom)}">${ic('trash')}</button>`}</div>`;
  const pres=cats('d').reduce((s,k)=>s+(+k.pres||0),0);
- box.innerHTML=`<section class="grid2">
+ box.innerHTML=` <section id="pres"><div class="sechead"><h2 class="h">Pressupostos</h2><p>Escriu a la casella <b style="color:var(--ink)">€/mes</b> el màxim que vols gastar cada mes en cada categoria (0 = sense límit). Total: <b style="color:var(--ink)">${eur0(pres)}</b> al mes.</p></div><div class="card set" id="cd">${cats('d').map(crow).join('')}${S.ro?'':`<p><button type="button" class="btn ghost" data-act="cadd" data-t="d">${ic('plus')}Nova categoria</button></p>`}</div></section>
+ <section><div class="sechead"><h2 class="h">Categories d'ingrés</h2></div><div class="card set">${cats('i').map(crow).join('')}${S.ro?'':`<p><button type="button" class="btn ghost" data-act="cadd" data-t="i">${ic('plus')}Nova categoria</button></p>`}</div></section>
+<section class="grid2">
  <div class="card set"><h3>Diners que tinc</h3><p class="note">Posa quants diners tenies (banc i efectiu) el dia que vas començar a apuntar. L'app hi suma els ingressos i hi resta les despeses des d'aquell dia.</p>
  <div class="row2"><label class="f"><span>Saldo inicial (€)</span><input data-k="si" inputmode="decimal" value="${esc(String(+c.saldoInicial||0).replace('.',','))}" ${dis}></label><label class="f"><span>Des del dia (opcional)</span><input type="date" data-k="sd" value="${esc(c.saldoData||'')}" ${dis}></label></div>
  <p class="note">Ara l'app calcula que tens <b style="color:var(--ink)">${eur(diners())}</b>.</p>
  ${S.ro?'':`<div class="crow"><input id="real" inputmode="decimal" placeholder="Quant tens de veritat ara?" aria-label="Diners que tens de veritat ara"><button type="button" class="btn" data-act="quadra">Quadrar</button></div><p class="note">Si no coincideix amb el banc, escriu el que tens de veritat i toca Quadrar: s'ajusta el saldo inicial.</p>`}</div>
  <div class="card set"><h3>Dades</h3><p class="note">Les dades es guarden només en aquest dispositiu i en aquest navegador: no passen per cap núvol. Si esborres les dades del navegador o canvies de mòbil, es perden, així que fes una còpia de tant en tant.${lsGet('backup')?' Última còpia: '+esc(new Date(+lsGet('backup')).toLocaleDateString('ca-ES'))+'.':' Encara no n\'has fet cap.'}</p>
  <div class="acts"><button type="button" class="btn pri" data-act="backup">Descarregar còpia</button><label class="btn" style="position:relative">Restaurar d'un fitxer<input type="file" accept=".json,application/json" id="fimp" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><button type="button" class="btn" data-act="csvall">Descarregar CSV</button>${S.ro?'':`<button type="button" class="btn" data-act="imp">Enganxar còpia</button><button type="button" class="btn" data-act="demo">Dades d'exemple</button><button type="button" class="btn dang" data-act="wipe">${ic('trash')}Esborrar-ho tot</button>`}</div></div>
- </section>
- <section><div class="sechead"><h2 class="h">Categories de despesa</h2><p>Pressupost mensual total: <b style="color:var(--ink)">${eur0(pres)}</b></p></div><div class="card set" id="cd">${cats('d').map(crow).join('')}${S.ro?'':`<p><button type="button" class="btn ghost" data-act="cadd" data-t="d">${ic('plus')}Nova categoria</button></p>`}</div></section>
- <section><div class="sechead"><h2 class="h">Categories d'ingrés</h2></div><div class="card set">${cats('i').map(crow).join('')}${S.ro?'':`<p><button type="button" class="btn ghost" data-act="cadd" data-t="i">${ic('plus')}Nova categoria</button></p>`}</div></section>`}
+ </section>`}
 
 /* ---------- diàlegs ---------- */
 function modal(type,html){S.modal=type;F.dataset.t='';F.innerHTML=html;if(!dlg.open){dlg.showModal();if(!(history.state&&history.state.modal))history.pushState({v:S.view,d:depth,modal:1},'',location.hash)}}
